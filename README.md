@@ -9,9 +9,15 @@ They contain no stock, no purchase prices and no delivery times, so margin, stor
 
 ## State
 
-Milestone 2 of 5: the buyer can go through a whole Monday. Sign in, bring the week's sales and the stock count, get an order list with a
-reason on each line, change quantities, download it for Excel. The list is made with the best simple rule. There is no model yet, and the
-owner's page for margin, storage cost and delivery time comes in milestone 4.
+Milestone 3 of 5: the buyer can go through a whole Monday. Sign in, bring the week's sales and the stock count, get an order list with a
+range and a reason on each line, change quantities, download it for Excel. The owner's page for margin, storage cost and delivery time comes in
+milestone 4.
+
+Four attempts to forecast with a machine learning model cost more than a simple smoothed average, so the average makes the forecast. A model is
+used where it helped: it learns how far off a forecast usually is. That gives the range, and the reserve of slow products. The plan costs
+414,977 pounds in the 52 open weeks, 5.5 % less than the best simple rule. Most of that comes from a better reserve and not from the model. All
+of it is in [docs/comparison.md](docs/comparison.md), and how it was judged was written down before the first model was trained. The plan was
+picked on these weeks, so the real test is still to come: 13 weeks that nobody has used yet.
 
 ![The order list of a Monday](docs/pictures/monday.png)
 
@@ -45,7 +51,9 @@ For the numbers of the test bench:
 ```
 mkdir logs
 python -m scripts.yardstick data/online+retail+ii.zip logs       about 3 minutes
-pytest --file data/online+retail+ii.zip                          the same tests with the whole file, about 20 minutes
+python -m scripts.compare data/online+retail+ii.zip logs         models against simple rules, about 20 minutes
+python -m scripts.every_monday data/online+retail+ii.zip         the list of every Monday against the bench, about 20 minutes
+pytest --file data/online+retail+ii.zip                          the same tests with the whole file, about 45 minutes
 ```
 
 ## How it works
@@ -57,6 +65,9 @@ pytest --file data/online+retail+ii.zip                          the same tests 
 | `planner/history.py` | Marks weeks in which the shelf may have been empty, and weeks before a product was on sale |
 | `planner/rules.py` | The simple rules that a model has to beat |
 | `planner/bench.py` | The test bench: orders every Monday of the past, delivery, sales, and the cost of too much and too little |
+| `planner/groups.py` | New, slow, medium and fast products, decided on each Monday |
+| `planner/model.py` | One model for all products. It learns how far off a forecast usually is |
+| `planner/decide.py` | What is decided on a Monday: forecast, range, reserve and the stock wanted. Used by the list and the test bench |
 | `planner/plan.py` | The order list of one Monday, made with the steps of the test bench, and the reason for each line |
 | `web/store.py` | SQLite: every sales row with the day it came, stock counts, lists, and who changed which quantity |
 | `web/app.py` | The pages. Every address needs a sign-in |
@@ -67,7 +78,7 @@ Three things are easy to get wrong here:
 
 - **Nothing from the future.** Four out of five cancellations come in a later week than the order. Each one counts from the day it came.
   `tests/test_future.py` deletes the future and then replaces it by nonsense, for 20 Mondays, and every decision has to stay exactly the
-  same. The test is also run with two mistakes built in and has to notice both.
+  same. The test is also run with three mistakes built in, one of them in the training of the model, and has to notice each.
 - **Sales are not demand.** A few very large orders are planned separately, and suspicious weeks without sales are not learnt as zero.
 - **The same help for every rule.** Each rule gets a reserve, chosen in the same way. Without one, a simple rule costs more than twice as
   much, and any model would look like a success.
@@ -85,6 +96,9 @@ trace in the store.
 
 - The last 13 full weeks of the file, from 5 September 2011, are not used before the final run.
 - The two years hold one whole autumn before that. Nothing here is a rule about Christmas.
+- The plan was picked from about 20 on the same open weeks, so part of its lead is luck.
+- The reserves fit the assumed margin, storage cost and delivery time. With other values other reserves are best, see the last table of
+  `scripts.compare`.
 - How much would have been sold from an empty shelf is unknown.
 - Units that customers sent back do not go back on the shelf in the test bench.
 - The file does not say whether its prices include VAT.

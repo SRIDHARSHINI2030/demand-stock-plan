@@ -10,8 +10,9 @@
 | Possibly empty shelf | Sold in 24 of 26 weeks, then nothing for two weeks or more | 12 % of these gaps have a stock correction close by, 2 % of the normal weeks. After 8 weeks the product counts as no longer wanted: of the 109 gaps that were longer, 35 ended |
 | Weeks before the first sale | Do not count | A new product would look like one that nobody wanted |
 | Weeks in which the shop was shut | Not in the calendar: 28 December 2009 and 27 December 2010 | A shop knows its holidays in advance |
-| Reserve | A multiple of the rule's own usual miss, from 0 to 5 in steps of a quarter | The same choice for every rule, on the open weeks |
-| Reserve of a new product | Borrows the relation between miss and forecast of all others together | A typical product is a bad example: most hardly sell, and their forecasts are far off in relation |
+| Size of the reserve | A multiple of the rule's own usual miss, from 0 to 5 in steps of a quarter | The same choice for every rule, on the open weeks |
+| How far back does the usual miss look? | 52 finished forecasts, a whole year | First it was 26. In September half a year has forgotten the last autumn. A year is 15,000 pounds cheaper with one reserve and 21,000 with four, and also on weeks where the reserves were not chosen |
+| Reserve of a new product | Borrows the relation between miss and forecast of all others that still sell, together | A typical product is a bad example: most hardly sell, and their forecasts are far off in relation |
 | Start of the test bench | Empty shelves, filled by the rule's own first order | Otherwise stock bought in the first weeks of the file, when no rule knew anything, decides the result |
 | Stock left at the end | A loss of half the purchase price for what the next 26 weeks are unlikely to take, judged by the same weeks a year ago | Christmas goods left in December are a loss, those bought in August are not |
 | Weeks in which the shop is shut, on a real Monday | The same calendar as in the test bench | An order from 13 December has to last until 10 January, a week longer than usual |
@@ -19,6 +20,13 @@
 | Product missing in the stock count | Counted as 0, and the line and the top of the page say so | Leaving it out would hide a product that sells |
 | Files of a week | Both or none are saved. The week has to follow the last one | Half a week in the store would spoil every list after it |
 | Making the list | Outside of the request, one at a time | It takes about ten seconds. The buyer can close the page |
+| Who makes the forecast? | The simple rule, a smoothed average with weight 0.4, for all products | Four attempts with a model cost more, in every group. See [comparison.md](comparison.md) |
+| Groups of products | New: first sale less than 13 weeks ago. Then by the average week of the last 26: slow under 2 units, medium under 20, fast from 20 | Fixed before the first model. Decided again every Monday |
+| Reserve for each group | 1.25, 1.75, 1.75 and 2.25 times the usual miss for new, slow, medium and fast products | 20,335 pounds less than one reserve for all. Slow products get the smallest, 0.75, if they only know their own miss, because clearing them is dear |
+| Usual miss of a slow product | The middle between its own and the one learnt from all products | It has too few sales to know its own. Cheaper in the year and in each half |
+| What the model learns | How far off a forecast usually is, from 21 numbers that the shop knew on each earlier Monday | That is where it was better than the product's own past |
+| Range | As wide as it had to be in the last 26 finished forecasts of the same group to be right in 80 of 100 cases | It corrects itself every week. A slow product sells nothing in four of five weeks, so its range starts at 0 |
+| Training | Every four weeks, on forecasts whose three weeks are over. Each trained model is kept in the store | The same examples always give the same model, so a list can be made again later with the same result |
 | Changed quantity | The suggestion stays beside it, with who changed it and when | Later the owner can compare both |
 | Purchase price | Rounded to the penny once, in the store | Page and Excel file show the same sum, and the buyer can check it |
 | Excel list | Numbers, no formulas | It is a copy of the list. Changes belong on the page, where they are kept |
@@ -44,3 +52,10 @@
 - Changed quantities were lost when the buyer went to the next page of the list. Now the buttons save first, and leaving the page in another way
   asks before.
 - The value of an order in the Excel file was some pence off from quantity times price, because the price was shown rounded and used unrounded.
+- The first four attempts with a model all cost more than the simple rule. The reason was looked for in the size of the misses, and the first idea
+  for it was wrong: training by sales value hardly listens to slow products, but listening more to them changed nothing.
+- A learnt miss alone made the reserve of brand-new products several times as large, and that cost more than it saved elsewhere. New products
+  keep the relation of all others.
+- The memory of a year was first thrown out after a look with one reserve for all products. A run for the record, with four reserves, showed that it
+  is the largest saving of the milestone.
+- With the range under the likely need, the list was two pixels too wide for a phone. The browser test found it.

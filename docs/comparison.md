@@ -54,3 +54,81 @@ The model has to earn its place, because the simple rule is easier to explain an
   So the open weeks can show whether the season helps from December to August, but not whether it helps before Christmas. The closed weeks will
   show that once.
 - **Luck.** The best of several plans always looks a little better on the weeks on which it was picked than it will be later.
+
+---
+
+# What came out
+
+All numbers are from `python -m scripts.compare` on 27 December 2026, open weeks only, unless it says otherwise.
+
+| 52 open weeks | Pounds | Less than the line before |
+|---|---|---|
+| The buyer's habit: sales of the last three weeks, no reserve | 1,059,807 | |
+| Best simple rule with a reserve, as measured in milestone 1 | 454,076 | 57.2 % |
+| The reserve looks back a year instead of half a year | 439,112 | 3.3 % |
+| A reserve for each group of products | 418,777 | 4.6 % |
+| **The plan:** slow products also use what is learnt from all others | 414,977 | 0.9 % |
+
+The best simple rule for the comparison is now the one with 439,112 pounds. That is stricter than the yardstick of milestone 1, because every
+rule may look back a year, not only the plan. The plan costs 5.5 % less. The aim of 5 % is just reached on the open weeks, on which the plan was
+also picked. Whether it holds, the closed weeks will show.
+
+## The four attempts lost
+
+| 52 open weeks, pounds | One reserve | A reserve for each group |
+|---|---|---|
+| Best simple rule: smoothed average, weight 0.4 | 439,112 | 418,777 |
+| Model and rule, the middle of both | 448,358 | 424,144 |
+| Model with season | 469,769 | 442,259 |
+| Model | 470,115 | 440,793 |
+| Direct | 518,502 | 460,800 |
+
+So the simple rule makes the forecast. Only "direct" was cheaper in one group, the slow products, and the plan is cheaper still there.
+
+This is not because the model forecasts badly. From March 2011 on, when it had enough to learn from, the model with season missed by 48.2 %
+of the units and the simple rule by 53.0 %. In the same weeks it cost 8,634 pounds more. The likely reason: it is better in the usual weeks, and
+the reserve covers those anyway. The money is lost in rare weeks with a peak, and those the model does not see coming either.
+
+In autumn 2010 the model was worse in every way. It had never seen an autumn.
+
+## What helped
+
+- **A longer memory for the reserve.** The reserve is a multiple of how far off a forecast usually was. Over half a year, the rule has forgotten in
+  September how wild the last autumn was. Over a year it has not. Chosen on one half of the year and used on the other, this and the four
+  reserves are 9 and 14 % cheaper than the one reserve of milestone 1 on the same weeks.
+- **A reserve for each group.** Slow products get little, because clearing them is dear. Fast products get a lot.
+- **Learning how far off a forecast usually is.** A slow product has too few sales to know its own usual miss. The model learns it from all
+  products together, and slow products take the middle of both. It saves 3,800 pounds, and something in each half.
+- **The range.** Made with the learnt miss it was right in 80.3 % of 166,516 forecasts, and in 74.2 to 83.8 % in each group and each half. Made
+  from the own misses of each product it was right in 79.2 %, but for new products in autumn only in 68.2 %, and its score is 11 % worse.
+
+The season made no difference for either: the plan costs the same to within 10 pounds. The tool does without it.
+
+## Changed after the first round
+
+- The four attempts were first compared with the memory of half a year. There the best simple rule cost 454,076 pounds, or 439,509 with four
+  reserves, and all four attempts lost as well.
+- "Learnt reserve" was added after that. The reason: the forecast was not the problem, the size of the reserve was.
+- The memory of a year came last, and by accident. It stood in a list of ideas that had not worked, because the first look at it had been with
+  one reserve for all products. When the list was run again for the record, with four reserves, 40 weeks was better in the year and in each half.
+  A year is the natural length, and it is the best of the six that were measured (13, 26, 39, 52, 65 and 91 forecasts).
+- With it, products that no longer sell are left out of the relation that a new product borrows. Otherwise last year's Christmas goods speak
+  for it.
+- After both changes everything was measured again, for all rules and models.
+- For new products the learnt reserve is cheaper by 717 pounds in their own group. For the whole shop it is dearer, because what is bought while a
+  product is new is paid for later in another group. So new products do not get it.
+
+Also tried and not taken: pulling the usual miss towards products of the same size, the learnt miss alone, training that listens more to slow
+products, the learnt reserve for all products (cheaper over the year, dearer from September to February), and choosing the plan again every four
+weeks from the weeks before. The figures are in the log m3_tries. So the plan is the best of about 20 on the same weeks, and part of its lead is
+luck. A cautious figure for the simple rule with four reserves is the one without any hindsight, chosen again every four weeks from the last
+39 weeks: 432,042 pounds instead of 418,777.
+
+## What will be run on the closed weeks
+
+One run, with nothing changed after it:
+
+1. The plan as it is in `planner/decide.py`, against the smoothed average with weight 0.4, a memory of a year and one reserve of 2. This decides
+   about the aim of 5 %.
+2. For information only: the four attempts, the simple rule with four reserves, the yardstick of milestone 1, and the learnt reserve for all
+   products.
