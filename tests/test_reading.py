@@ -62,7 +62,7 @@ def test_capitals_and_small_letters_are_one_product(tmp_path):
 
 def test_a_missing_column_is_named(tmp_path):
     file = book(tmp_path / "a.xlsx", [row()[:-1]], head=tuple(COLUMNS)[:-1])
-    with pytest.raises(ValueError, match="Sheet 1 has no column Country"):
+    with pytest.raises(ValueError, match="Sheet “Sheet 1” has no column Country"):
         read_sales(file)
 
 
