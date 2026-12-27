@@ -67,7 +67,7 @@ def main(source, folder):
     for use, count, units, value in [*kinds, ("whole file", *(sum(x) for x in list(zip(*kinds))[1:]))]:
         say(f"{use:<28}{count:>12,}{units:>14,}{value:>18,.2f}")
     out["account"] = [(u, c, n, float(v)) for u, c, n, v in kinds]
-    (folder / "m1_rows.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (folder / "yardstick_rows.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     lines.clear()
 
     sales = Sales(rows[rows["at"] < CLOSED], CLOSED)
@@ -135,10 +135,10 @@ def main(source, folder):
     out["if_wanted"] = filled
     say(f"  and if as much as usual had been wanted in these {count:,} product weeks, the same rule would cost {filled:,.0f}")
 
-    (folder / "m1_rules.txt").write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
-    (folder / "m1_yardstick.json").write_text(json.dumps(out, indent=1, default=float), encoding="utf-8")
+    (folder / "yardstick.txt").write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
+    (folder / "yardstick.json").write_text(json.dumps(out, indent=1, default=float), encoding="utf-8")
     weeks = pd.concat(weekly, names=["rule"]).reset_index(level=0)
-    weeks.to_csv(folder / "m1_weeks.csv", index=False, float_format="%.2f")
+    weeks.to_csv(folder / "yardstick_weeks.csv", index=False, float_format="%.2f")
 
 
 if __name__ == "__main__":

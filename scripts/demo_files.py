@@ -13,12 +13,13 @@ import openpyxl
 import pandas as pd
 
 from planner.bench import Assumptions, Past, expected, goals, usual_miss
+from planner.decide import RULE
 from planner.known import WEEK, Sales
-from planner.plan import RESERVE, RULE
 from planner.reading import COLUMNS, STOCK_COLUMNS, read_sales, sort_rows
 from planner.rules import RULES
 
 FROM = pd.Timestamp("2010-09-06")
+RESERVE = 2.0      # the best single reserve for this rule, measured by scripts.yardstick
 
 
 def generated_stock(sales, assume=Assumptions()):

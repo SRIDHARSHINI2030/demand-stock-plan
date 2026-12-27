@@ -101,16 +101,25 @@ def say(rule, past, weeks, span):
     if rule == "last":
         last = counted[-span:]
         return sum(last) / len(last) * span
-    if rule == "smooth":
+    if isinstance(rule, float):
         level = counted[0]
         for u in counted[1:]:
-            level = 0.7 * level + 0.3 * u
+            level = (1 - rule) * level + rule * u
         return level * span
     last = counted[-rule:]
     return sum(last) / len(last) * span
 
 
+def group(past):
+    """0 new, 1 slow, 2 medium, 3 fast."""
+    counted = [u for u in past[-26:] if u is not None]
+    week = sum(counted) / len(counted) if counted else 0
+    begun = next((j for j, u in enumerate(past) if u is not None), len(past))
+    return 0 if len(past) - begun < 13 else 1 if week < 2 else 2 if week < 20 else 3
+
+
 def costs(rows, until, start, rule, reserve, margin=0.5, storage=0.25, delivery=2):
+    """`reserve` is one number, or four for new, slow, medium and fast products."""
     span = delivery + 1
     products = collect(rows, until)
     weeks, w = [], min(x[0] for p in products.values() for x in p.lines)
@@ -123,23 +132,24 @@ def costs(rows, until, start, rule, reserve, margin=0.5, storage=0.25, delivery=
     for p in products.values():
         find_large(p, weeks)
         p.need = [seen_from(p, mornings[j + 1], weeks, True)[j] for j in range(len(weeks))]
-        p.said, p.misses, p.own = [None] * len(mornings), [None] * len(mornings), [None] * len(mornings)
+        p.said, p.misses, p.own, p.group = ([None] * len(mornings) for _ in range(4))
         for t in range(1, len(mornings)):
             everything = seen_from(p, mornings[t], weeks, False)
             ordinary = seen_from(p, mornings[t], weeks, True)
             marks = suspicious(everything)
             begun = next((j for j, u in enumerate(everything) if u > 0), len(everything))
-            p.said[t] = say(rule, [None if j < begun or j in marks else u for j, u in enumerate(ordinary)], weeks, span)
+            past = [None if j < begun or j in marks else u for j, u in enumerate(ordinary)]
+            p.said[t], p.group[t] = say(rule, past, weeks, span), group(past)
             if t > span and p.said[t - span] is not None and not marks & set(range(t - span, t)):
                 p.misses[t] = sum(p.need[t - span:t]) - p.said[t - span]
-            recent = [m for m in p.misses[max(0, t - 25):t + 1] if m is not None]
+            recent = [m for m in p.misses[max(0, t - 51):t + 1] if m is not None]
             if len(recent) >= 4:
                 p.own[t] = math.sqrt(sum(m * m for m in recent) / len(recent))
         sold = [x for x in p.lines if not x[5]]
         p.price = sum(x[2] for x in sold) / sum(x[1] for x in sold) if sold else 0
     relation = {}
     for t in range(first_day - delivery, len(weeks)):
-        known = [p for p in products.values() if p.own[t] is not None and p.said[t]]
+        known = [p for p in products.values() if p.own[t] is not None and p.said[t] and any(p.need[max(0, t - 26):t])]
         relation[t] = math.fsum(p.own[t] for p in known) / math.fsum(p.said[t] for p in known)
 
     missed = kept = cleared = 0.0
@@ -153,7 +163,8 @@ def costs(rows, until, start, rule, reserve, margin=0.5, storage=0.25, delivery=
             goal = 0
             if p.said[t] is not None and any(p.need[max(0, t - 26):t]):
                 usual = p.own[t] if p.own[t] is not None else relation[t] * p.said[t]
-                goal = math.ceil(round(p.said[t] + reserve * usual, 6))
+                times = reserve if isinstance(reserve, float) else reserve[p.group[t]]
+                goal = math.ceil(round(p.said[t] + times * usual, 6))
             arriving[t + delivery] = max(goal - on_hand - sum(arriving.values()), 0)
             if t < first_day:
                 continue
