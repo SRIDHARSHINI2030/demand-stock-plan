@@ -4,7 +4,7 @@ import io
 import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
-GREEN = "0F5C4D"
+MAIN = "6B2D5C"
 UNITS = "#,##0"
 COLUMNS = [
     ("Product", "product", 11, None), ("Name", "name", 38, None), ("Order", "quantity", 9, UNITS), ("Suggested", "suggested", 11, UNITS),
@@ -25,7 +25,7 @@ def fill(sheet, lines):
     for c, (title, _, width, _) in enumerate(COLUMNS, 1):
         cell = sheet.cell(1, c, title)
         cell.font = Font(name="Arial", size=10, bold=True, color="FFFFFF")
-        cell.fill = PatternFill("solid", fgColor=GREEN)
+        cell.fill = PatternFill("solid", fgColor=MAIN)
         cell.alignment = Alignment(horizontal="left" if title in ("Product", "Name", "Why") else "right", vertical="center",
                                    indent=2 if title == "Why" else 0)
         sheet.column_dimensions[cell.column_letter].width = width
