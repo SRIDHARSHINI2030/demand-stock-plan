@@ -17,10 +17,10 @@ SHUT = tuple(pd.to_datetime(["2009-12-28", "2010-12-27"]))
 STEADY_SPAN = 26
 
 
-def following(week):
+def following(week, shut=SHUT):
     """The next week in which the shop sells."""
     week += WEEK
-    while week in SHUT:
+    while week in shut:
         week += WEEK
     return week
 
@@ -62,15 +62,20 @@ class Sales:
 
     An order line is very large from `large` units and `times` the usual week of the product. This is decided once, on
     the Monday of its week, from the weeks before.
+
+    `shut` holds the weeks in which the shop does not sell. `since` starts the calendar earlier than the first sale, to look
+    at a few products with the weeks of the whole shop. `shelf` holds what the buyer said about weeks without a sale: product,
+    first week of the gap, the Monday from which the answer counts, and whether the shelf was empty.
     """
 
-    def __init__(self, rows, until, large=100, times=4):
+    def __init__(self, rows, until, large=100, times=4, shut=SHUT, since=None, shelf=()):
         until = pd.Timestamp(until)
         rows = rows[(rows["at"] < until) & rows.use.isin([SALE, CANCELLATION])]
         rows = rows.assign(week=monday_of(rows["at"]))
         sold = rows[rows.use == SALE]
-        first = min(sold.week.min(), until - WEEK)
-        self.weeks = [w for w in pd.date_range(first, until - WEEK, freq="7D") if w not in SHUT]
+        first = since if since is not None else min(sold.week.min(), until - WEEK)
+        self.shut, self.shelf = frozenset(shut), tuple(shelf)
+        self.weeks = [w for w in pd.date_range(first, until - WEEK, freq="7D") if w not in self.shut]
         self.products = sorted(sold["product"].unique())
         product_of = {p: i for i, p in enumerate(self.products)}
         week_of = {w: j for j, w in enumerate(self.weeks)}

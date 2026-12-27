@@ -1,7 +1,7 @@
 """From recorded sales to the past that the rules may learn from."""
 import numpy as np
 
-from planner.known import STEADY_SPAN
+from planner.known import STEADY_SPAN, following
 
 SOLD_IN = 24       # of the last 26 weeks, for a product that sells nearly every week
 QUIET_WEEKS = 2    # without a sale before the shelf is suspected
@@ -30,13 +30,27 @@ def empty_shelf(units):
     return marks
 
 
-def usable_history(sales, t, use_marks=True):
+def shelf_marks(sales, t):
+    """The marks as they stand on Monday number t, less those of which the buyer said by then that nobody wanted the product."""
+    marks = empty_shelf(sales.known(t))
+    monday = (sales.weeks + [following(sales.weeks[-1], sales.shut)])[t]
+    for product, week, told, empty in sales.shelf:
+        if empty or told > monday or product not in sales.products or week not in sales.weeks[:t]:
+            continue
+        row, j = marks[sales.products.index(product)], sales.weeks.index(week)
+        while j < t and row[j]:
+            row[j] = False
+            j += 1
+    return marks
+
+
+def usable_history(sales, t, marks=None):
     """Ordinary units known on Monday number t. Weeks that must not count as zero are empty (NaN)."""
     everything = sales.known(t)
     history = sales.known(t, ordinary=True)
     sold = everything > 0
     on_sale = np.maximum.accumulate(sold, axis=1)
     history[~on_sale] = np.nan
-    if use_marks:
-        history[empty_shelf(everything)] = np.nan
+    if marks is not None:
+        history[marks] = np.nan
     return history

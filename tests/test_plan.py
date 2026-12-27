@@ -70,9 +70,15 @@ def test_the_reasons():
 
 def test_large_orders_of_the_last_week_are_listed_without_what_was_taken_back():
     orders = [(w, "10001", 10) for w in range(12)]
-    orders += [(10, "10001", 400), (11, "10001", 300, "7"), (11, "10001", -50, "7", "C1")]
-    large = large_orders(Sales(shop(*orders), morning(12)))
-    assert large.to_dict("records") == [dict(product="10001", units=250, usual=10, customer="7")]
+    orders += [(w, "10002", 10) for w in range(12)]
+    orders += [(9, "10001", 400, "7"), (10, "10001", 500, "7"), (10, "10002", 600, "8"), (11, "10002", 700, "8")]
+    orders += [(11, "10001", 300, "7", "501"), (11, "10001", -50, "7", "C1"), (11, "10001", 200, "8", "502")]
+    large = large_orders(Sales(shop(*orders), morning(12))).set_index(["product", "customer"])
+    # Customer 7 took 250 in the end and had two very large orders of this product before, the last one in week 10.
+    assert large.loc[("10001", "7")].to_dict() == dict(invoice="501", units=250, usual=10, before=2, again=2, last=morning(10))
+    first = large.loc[("10001", "8")]
+    assert (first.units, first.before, first.again) == (200, 1, 0) and pd.isna(first["last"])
+    assert large.loc[("10002", "8"), "again"] == 1 and len(large) == 3
 
 
 def test_the_last_day_of_the_open_weeks(rows):

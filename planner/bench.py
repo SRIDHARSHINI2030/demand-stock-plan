@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from planner.history import empty_shelf, usable_history
+from planner.history import shelf_marks, usable_history
 from planner.known import following
 from planner.rules import YEAR
 
@@ -22,6 +22,7 @@ class Assumptions:
     lost: float = 1.00           # share of the missed units that are lost for good
     clearing: float = 0.50       # share of the purchase price lost when stock is cleared
     clear_after: int = 26        # weeks without a sale
+    smallest: float = 0.0        # pounds. A smaller order waits as long as only the reserve is short
 
     @property
     def span(self):
@@ -37,8 +38,9 @@ class Past:
         self.products = sales.products
         self.need = sales.need()
         self.price = sales.prices()
-        self.histories = [usable_history(sales, t, use_marks) if t else None for t in range(len(self.weeks) + 1)]
-        self.marks = [empty_shelf(sales.known(t)) if t and use_marks else None for t in range(len(self.weeks) + 1)]
+        self.shut = sales.shut
+        self.marks = [shelf_marks(sales, t) if t and use_marks else None for t in range(len(self.weeks) + 1)]
+        self.histories = [usable_history(sales, t, self.marks[t]) if t else None for t in range(len(self.weeks) + 1)]
         everything = sales.known(len(self.weeks))
         self.first_week = np.where(everything.any(1), (everything > 0).argmax(1), len(self.weeks))
 
@@ -46,7 +48,7 @@ class Past:
         """The next weeks in which the shop sells, also after the last week with sales."""
         weeks = list(self.weeks[t:t + span])
         while len(weeks) < span:
-            weeks.append(following(weeks[-1] if weeks else self.weeks[-1]))
+            weeks.append(following(weeks[-1] if weeks else self.weeks[-1], self.shut))
         return weeks
 
 
@@ -107,22 +109,30 @@ def surplus(past, stock, t):
     return np.maximum(stock - likely, 0)
 
 
-def costs(past, goal, start, end, assume=Assumptions()):
+def waits(order, on_hand, said, buy, assume):
+    """Small orders that can wait: the likely need is covered, only a part of the reserve is missing."""
+    return (order > 0) & (order * buy < assume.smallest) & (on_hand >= np.nan_to_num(said))
+
+
+def costs(past, goal, start, end, assume=Assumptions(), said=None):
     """What a rule costs from week number `start` up to, not with, `end`: missed margin, storage and clearing.
 
     One row for each product and one column for each week, and the same for the units that are needed to explain it.
     The shelves are empty at first. The rule fills them with its own first order, placed early enough to arrive on the
     first day that counts. So all stock was bought by the rule itself, and every pound belongs to its own decisions.
-    What is likely to be cleared later is booked as a loss at the end.
+    What is likely to be cleared later is booked as a loss at the end. The forecast `said` is needed only for a smallest order.
     """
     n = len(past.products)
     buy = past.price * (1 - assume.margin)
     stock, idle = np.zeros(n), np.zeros(n)
     coming = [np.zeros(n) for _ in range(assume.delivery)]
-    found = {name: np.zeros((n, end - start)) for name in ("missed", "storage", "cleared", "wanted", "short", "stock", "ordered")}
+    found = {name: np.zeros((n, end - start)) for name in ("missed", "storage", "cleared", "wanted", "short", "stock", "ordered", "lines")}
     for t in range(start - assume.delivery, end):
         stock = stock + coming.pop(0)
-        order = np.maximum(goal[:, t] - stock - sum(coming, np.zeros(n)), 0)
+        on_hand = stock + sum(coming, np.zeros(n))
+        order = np.maximum(goal[:, t] - on_hand, 0)
+        if assume.smallest:
+            order[waits(order, on_hand, said[:, t], buy, assume)] = 0
         coming.append(order)
         if t < start:
             continue
@@ -135,7 +145,7 @@ def costs(past, goal, start, end, assume=Assumptions()):
         orderable = t > past.first_week + assume.delivery
         week = dict(missed=short * past.price * orderable * assume.margin * assume.lost, storage=stock * buy * assume.storage / 52,
                     cleared=stock * buy * old * assume.clearing, wanted=need * past.price * orderable, short=short * past.price * orderable,
-                    stock=stock * buy, ordered=order)
+                    stock=stock * buy, ordered=order, lines=order > 0)
         for name, values in week.items():
             found[name][:, t - start] = values
         stock = np.where(old, 0, stock)
@@ -143,9 +153,9 @@ def costs(past, goal, start, end, assume=Assumptions()):
     return found
 
 
-def replay(past, goal, start, end, assume=Assumptions()):
+def replay(past, goal, start, end, assume=Assumptions(), said=None):
     """The same, added up for each week."""
-    weekly = {name: values.sum(0) for name, values in costs(past, goal, start, end, assume).items()}
+    weekly = {name: values.sum(0) for name, values in costs(past, goal, start, end, assume, said).items()}
     return pd.DataFrame(dict(week=past.weeks[start:end]) | weekly)
 
 
@@ -160,8 +170,8 @@ def best_reserve(past, rule, start, end, assume=Assumptions()):
     """The reserve with the lowest cost from `start` to `end`. Every rule gets the same choice."""
     said = expected(past, rule, assume.span)
     usual = usual_miss(past, said, assume.span)
-    costs = [total(replay(past, goals(past, said, usual, r), start, end, assume)) for r in RESERVES]
-    return float(RESERVES[int(np.argmin(costs))]), costs
+    each = [total(replay(past, goals(past, said, usual, r), start, end, assume, said)) for r in RESERVES]
+    return float(RESERVES[int(np.argmin(each))]), each
 
 
 def best_by_group(past, said, usual, group, start, end, assume=Assumptions(), reserves=RESERVES):
@@ -169,7 +179,7 @@ def best_by_group(past, said, usual, group, start, end, assume=Assumptions(), re
     all_goals = [goals(past, said, usual, r) for r in reserves]
 
     def cost(chosen):
-        return total(replay(past, np.choose(np.array(chosen)[group], all_goals), start, end, assume))
+        return total(replay(past, np.choose(np.array(chosen)[group], all_goals), start, end, assume, said))
 
     chosen = [int(np.argmin([cost([i] * 4) for i in range(len(reserves))]))] * 4
     lowest, before = cost(chosen), None
