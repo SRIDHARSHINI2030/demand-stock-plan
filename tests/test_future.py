@@ -60,7 +60,8 @@ def test_the_test_notices_a_mistake(rows, sales, monkeypatch, where, what, mista
         nonsense = differences(wrong, decisions(with_nonsense(rows, monday), CLOSED, [monday]), monday)[1]
         noticed.append((deleted, nonsense))
     print(f"\n{mistake.__name__}: decisions that differ on five Mondays, deleted and nonsense: {noticed}")
-    # The small part of the file has enough examples for the model only on the last Mondays.
+    # On the first Monday there is no model yet. On the next two it was trained three weeks before, so the weeks were over by then and
+    # the mistake does no harm. On the last two it does.
     where_it_matters = noticed[-2:] if where is Seen else noticed
     assert all(deleted > 0 and nonsense > 0 for deleted, nonsense in where_it_matters)
 
