@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% set place = "week" %}
+{% block title %}Bring files{% endblock %}
+{% block main %}
+<h1>Bring the files of the week</h1>
+{% if week %}
+<p>Next is the week of <strong>{{ week }}</strong>. The order list will be for Monday, {{ monday }}.</p>
+<form class="files" method="post" action="/week" enctype="multipart/form-data">
+  <div>
+    <label for="sales">Sales of the week</label>
+    <p id="sales-help">Excel file (.xlsx) from the shop, with sales and cancellations of this one week. Columns: Invoice, StockCode, Description,
+      Quantity, InvoiceDate, Price, Customer ID, Country.</p>
+    <input id="sales" name="sales" type="file" accept=".xlsx" aria-describedby="sales-help" required>
+  </div>
+  <div>
+    <label for="stock">Stock count on Monday morning</label>
+    <p id="stock-help">Excel file (.xlsx) from the warehouse, one line for each product. Columns: StockCode, In stock, On the way.</p>
+    <input id="stock" name="stock" type="file" accept=".xlsx" aria-describedby="stock-help" required>
+  </div>
+  <button>Make the order list</button>
+</form>
+{% else %}
+<p>There are no sales in the store yet. The README says how the past sales are read in.</p>
+{% endif %}
+{% if mondays %}
+<h2>Lists so far</h2>
+<ul class="mondays">
+  {% for m in mondays %}
+  <li><a href="/mondays/{{ m.day }}">Monday, {{ m.day | day }}</a>
+    <span>{% if m.state == "ready" %}{{ m.to_order | number }} products to order{% elif m.state == "working" %}being made{% else %}could not be made{% endif %}{% if m.brought_by %}, files from {{ m.brought_by }}{% endif %}</span></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

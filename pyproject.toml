@@ -13,3 +13,6 @@ line-length = 150
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 ignore = ["B905"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Form", "planner.bench.Assumptions"]

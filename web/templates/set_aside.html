@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% set place = "monday" %}
+{% block title %}Rows set aside{% endblock %}
+{% block main %}
+<p><a href="/mondays/{{ monday.day }}">Back to the order list for Monday, {{ monday.day | day }}</a></p>
+<h1>What happened to each row of the sales file</h1>
+<table class="small">
+  <thead><tr><th scope="col">Use</th><th scope="col" class="n">Rows</th><th scope="col" class="n">Units</th><th scope="col" class="n">Value</th></tr></thead>
+  <tbody>{% for u in uses %}<tr><th scope="row">{{ u.use | capitalize }}</th><td class="n">{{ u.rows | number }}</td><td class="n">{{ u.units | number }}</td><td class="n">{{ u.value | pounds }}</td></tr>{% endfor %}</tbody>
+</table>
+<p>Sales and cancellations are used. The other rows are kept, but they are not sales of a product.</p>
+{% if rows %}
+<h2>Rows set aside{% if rows | length == 500 %}, the first 500{% endif %}</h2>
+<div class="wide" role="region" aria-label="Rows set aside" tabindex="0">
+<table class="small">
+  <thead><tr><th scope="col" class="n">Line</th><th scope="col">Invoice</th><th scope="col">Code</th><th scope="col">Name</th><th scope="col" class="n">Units</th><th scope="col" class="n">Price</th><th scope="col">Why</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td class="n">{{ r.line }}</td><td>{{ r.invoice }}</td><td>{{ r.code }}</td><td>{{ r.name }}</td><td class="n">{{ r.units | number }}</td><td class="n">{{ "%.2f" | format(r.price) }}</td><td>{{ r.use | capitalize }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% set place = "monday" %}
+{% block title %}Order list{% endblock %}
+{% block main %}
+<div class="top">
+  <div>
+    <h1>Order list for Monday, {{ monday.day | day }}</h1>
+    <p>{{ whole.products | number }} products, {{ whole.value | pounds }} at assumed purchase prices.
+      {% if half > 1 %}The first {{ half | number }} make up half of that. {% endif %}The order comes in {{ monday.delivery }} weeks and has to
+      last until {{ monday.until | day }}.</p>
+  </div>
+  <a class="button" href="/mondays/{{ monday.day }}/order-list.xlsx">Download for Excel</a>
+</div>
+{% if saved is not none %}<p class="good" role="status">{{ "Nothing was changed." if saved == 0 else "1 quantity saved." if saved == 1 else saved ~ " quantities saved." }}</p>{% endif %}
+<p class="note"><a href="/mondays/{{ monday.day }}/set-aside">{{ aside | number }} rows of the sales file were set aside</a>
+  {%- if whole.missing %}. <strong>{% if whole.missing == 1 %}1 product that sells is{% else %}{{ whole.missing | number }} products that sell are{% endif %} not in the stock count</strong>
+  and counted as 0{% endif %}.</p>
+
+<form class="find" method="get">
+  <input type="hidden" name="show" value="{{ which }}">
+  <label for="find">Find a product</label>
+  <input id="find" name="find" value="{{ find }}" maxlength="100">
+  <button class="quiet">Find</button>
+  {% if find %}<a href="{{ here(find='', page=1) }}">Show all</a>{% endif %}
+</form>
+<nav class="tabs" aria-label="Part of the list">
+  {% for key, words in (("order", "To order"), ("enough", "Enough in stock"), ("rest", "No longer selling")) %}
+  <a href="{{ here(show=key, page=1) }}" {% if key == which %}aria-current="true"{% endif %}>{{ words }} ({{ counts[key] | number }})</a>
+  {% endfor %}
+</nav>
+
+{% if lines %}
+<form method="post" action="/mondays/{{ monday.day }}" id="quantities">
+  <input type="hidden" name="show" value="{{ which }}"><input type="hidden" name="find" value="{{ find }}"><input type="hidden" name="page" value="{{ page }}">
+  <table class="list">
+    <caption>Order = likely need + reserve − in stock − on the way</caption>
+    <thead><tr><th scope="col">Product</th><th scope="col" class="n">Likely need, {{ monday.delivery + 1 }} weeks</th><th scope="col" class="n">Reserve</th>
+      <th scope="col" class="n">In stock</th><th scope="col" class="n">On the way</th><th scope="col" class="n">Order</th><th scope="col">Why</th></tr></thead>
+    <tbody>
+    {% for l in lines %}
+    {% set shown = typed.get(l.product, l.quantity) %}
+    <tr>
+      <th scope="row"><span class="name">{{ l.name or "No name" }}</span> <span class="code">{{ l.product }}</span></th>
+      <td class="n" data-is="Likely need">{{ l.need | number }}</td>
+      <td class="n" data-is="Reserve">+ {{ l.reserve | number }}</td>
+      <td class="n" data-is="In stock">− {{ l.in_stock | number }}</td>
+      <td class="n" data-is="On the way">− {{ l.on_the_way | number }}</td>
+      <td class="n order" data-is="Order"><input name="q-{{ l.product }}" value="{{ shown }}" inputmode="numeric" maxlength="7" aria-label="Order for {{ l.name }} {{ l.product }}">
+        {% if l.quantity != l.suggested %}<span class="was">suggested {{ l.suggested | number }}</span>{% endif %}</td>
+      <td class="why">{{ l.why }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="under">
+    <button>Save quantities</button>
+    <div class="turn">
+      {% if page > 1 %}<button class="quiet" name="go" value="{{ page - 1 }}">Save and back</button>{% endif %}
+      <span>Page {{ page }} of {{ last }}</span>
+      {% if page < last %}<button class="quiet" name="go" value="{{ page + 1 }}">Save and next</button>{% endif %}
+    </div>
+  </div>
+</form>
+{% else %}
+<p>There is no product here{% if find %} with “{{ find }}” in its code or name{% endif %}.</p>
+{% endif %}
+
+<script src="/static/changes.js" defer></script>
+<section class="large">
+  <h2>{% if large %}{{ large | length }} very large orders last week, not in the plan{% else %}No very large orders last week{% endif %}</h2>
+  {% if large %}
+  <p>Each has 100 units or more and at least 4 times the usual week of the product. Stock is planned without them. Buy these units again only if you
+    expect the customer to come back.</p>
+  <table class="small">
+    <thead><tr><th scope="col">Product</th><th scope="col">Customer</th><th scope="col" class="n">Units</th><th scope="col" class="n">Usual week</th></tr></thead>
+    <tbody>{% for l in large %}<tr><th scope="row"><span class="name">{{ l.name }}</span> <span class="code">{{ l.product }}</span></th><td>{{ l.customer or "unknown" }}</td>
+      <td class="n">{{ l.units | number }}</td><td class="n">{{ l.usual | number }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+</section>
+{% endblock %}

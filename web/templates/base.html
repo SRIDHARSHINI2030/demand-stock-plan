@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | Marlowick Gifts</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip" href="#main">To the content</a>
+  <header>
+    <span class="brand">Marlowick Gifts</span>
+    {% if person %}
+    <nav aria-label="Pages">
+      <a href="/" {% if place == "monday" %}aria-current="page"{% endif %}>This Monday</a>
+      <a href="/week" {% if place == "week" %}aria-current="page"{% endif %}>Bring files</a>
+    </nav>
+    <form class="out" method="post" action="/sign-out"><span>{{ person.name }}, {{ person.role }}</span> <button class="quiet">Sign out</button></form>
+    {% endif %}
+  </header>
+  <main id="main">
+    {% if problems %}
+    <div class="problem" role="alert">
+      <h2>Please check</h2>
+      <ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {% block main %}{% endblock %}
+  </main>
+</body>
+</html>

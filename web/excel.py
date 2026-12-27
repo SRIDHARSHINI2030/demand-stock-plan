@@ -1,0 +1,74 @@
+"""The order list as an Excel file."""
+import io
+
+import openpyxl
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+
+GREEN = "0F5C4D"
+UNITS = "#,##0"
+COLUMNS = [
+    ("Product", "product", 11, None), ("Name", "name", 38, None), ("Order", "quantity", 9, UNITS), ("Suggested", "suggested", 11, UNITS),
+    ("In stock", "in_stock", 10, UNITS), ("On the way", "on_the_way", 11, UNITS), ("Likely need", "need", 12, UNITS),
+    ("Reserve", "reserve", 10, UNITS), ("Purchase price, £", "buy", 17, "0.00"), ("Order value, £", "value", 15, "#,##0.00"),
+    ("Why", "why", 80, None)]
+
+
+def put(cell, value):
+    """A name that begins with = must stay a name and not become a formula."""
+    cell.value = value
+    if isinstance(value, str):
+        cell.data_type = "s"
+
+
+def fill(sheet, lines):
+    for c, (title, _, width, _) in enumerate(COLUMNS, 1):
+        cell = sheet.cell(1, c, title)
+        cell.font = Font(name="Arial", size=10, bold=True, color="FFFFFF")
+        cell.fill = PatternFill("solid", fgColor=GREEN)
+        cell.alignment = Alignment(horizontal="left" if title in ("Product", "Name", "Why") else "right", vertical="center",
+                                   indent=2 if title == "Why" else 0)
+        sheet.column_dimensions[cell.column_letter].width = width
+    plain, bold = Font(name="Arial", size=10), Font(name="Arial", size=10, bold=True)
+    under = Border(bottom=Side(style="hair", color="C9CED6"))
+    for r, line in enumerate(lines, 2):
+        for c, (_, key, _, shape) in enumerate(COLUMNS, 1):
+            cell = sheet.cell(r, c)
+            put(cell, line[key])
+            cell.font, cell.border = bold if key == "quantity" else plain, under
+            if key == "why":
+                cell.alignment = Alignment(indent=2)
+            if shape:
+                cell.number_format = shape
+    sheet.freeze_panes = "C2"
+    sheet.auto_filter.ref = f"A1:{sheet.cell(1, len(COLUMNS)).column_letter}{max(2, len(lines) + 1)}"
+    sheet.page_setup.orientation, sheet.page_setup.fitToWidth, sheet.page_setup.fitToHeight = "landscape", 1, 0
+    sheet.sheet_properties.pageSetUpPr = openpyxl.worksheet.properties.PageSetupProperties(fitToPage=True)
+    sheet.print_title_rows = "1:1"
+
+
+def order_list(monday, lines, person):
+    """First sheet: what to order. Second: all products. Third: how the numbers were made."""
+    book = openpyxl.Workbook()
+    book.properties.creator = book.properties.lastModifiedBy = person
+    rows = [dict(line) | dict(value=round(line["quantity"] * line["buy"], 2)) for line in lines]
+    first = book.active
+    first.title = "Order"
+    fill(first, [r for r in rows if r["quantity"]])
+    fill(book.create_sheet("All products"), rows)
+    about = book.create_sheet("About")
+    about.column_dimensions["A"].width, about.column_dimensions["B"].width = 30, 90
+    facts = [
+        ("Order list for Monday", monday["day"]), ("The order has to last until", monday["until"]), ("Forecast", monday["rule"]),
+        ("Reserve", f"{monday['reserve']} times the usual miss of the forecast"),
+        ("Delivery time", f"{monday['delivery']} weeks, an assumption"),
+        ("Purchase price", f"Average selling price less a margin of {monday['margin']:.0%}. The margin is an assumption"),
+        ("Order", "Likely need + reserve - in stock - on the way, never below 0, unless the buyer changed it"),
+        ("Not in the list", "Very large orders of last week. They are shown on the page of this Monday")]
+    for r, (what, value) in enumerate(facts, 1):
+        put(about.cell(r, 1), what)
+        put(about.cell(r, 2), value)
+        about.cell(r, 1).font, about.cell(r, 2).font = Font(name="Arial", size=10, bold=True), Font(name="Arial", size=10)
+        about.cell(r, 2).alignment = Alignment(wrap_text=True, vertical="top")
+    out = io.BytesIO()
+    book.save(out)
+    return out.getvalue()

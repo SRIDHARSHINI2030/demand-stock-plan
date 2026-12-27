@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% set place = "monday" %}
+{% block title %}Order list{% endblock %}
+{% block main %}
+<h1>Order list for Monday, {{ monday.day | day }}</h1>
+{% if monday.state == "working" %}
+<p role="status">The list is being made. This takes less than a minute, and the page opens it by itself.</p>
+<p><a href="/mondays/{{ monday.day }}">Look again</a></p>
+<script src="/static/wait.js" data-state="/mondays/{{ monday.day }}/state" defer></script>
+{% else %}
+<p class="problem" role="alert">The list could not be made. The files are saved, and nothing is lost. Please tell the person who looks after this program:
+  the reason is in its log.</p>
+{% endif %}
+{% endblock %}
