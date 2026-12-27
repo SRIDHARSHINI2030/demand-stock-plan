@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% set place = "large" %}
+{% block title %}Large orders{% endblock %}
+{% block main %}
+<h1>Very large orders of last week</h1>
+<p>For Monday, {{ monday.day | day }}. Each has 100 units or more and at least 4 times the usual week of the product. Stock is planned without them.
+  Add units only if you expect the customer to come back. They count as normal stock from the next stock count on.</p>
+{% if orders %}
+<table class="list orders">
+  <thead><tr><th scope="col">Product</th><th scope="col" class="n">Units</th><th scope="col" class="n">Usual week</th><th scope="col">Customer</th><th scope="col">Your decision</th></tr></thead>
+  <tbody>
+  {% for o in orders %}
+  <tr id="{{ o.invoice }}-{{ o.product }}">
+    <th scope="row"><a class="name" href="/mondays/{{ monday.day }}/products/{{ o.product | path }}">{{ o.name or "No name" }}</a> <span class="code">{{ o.product }}</span></th>
+    <td class="n" data-is="Units">{{ o.units | number }}</td>
+    <td class="n" data-is="Usual week">{{ o.usual | number }}</td>
+    <td class="who">{% if o.customer %}{{ o.customer }}
+      <span class="range">{% if o.again %}Ordered this product {% if o.again == 1 %}once{% elif o.again == 2 %}twice{% else %}{{ o.again }} times{% endif %} like this before, last in the week of {{ o.last | day }}
+        {%- elif o.before %}{% if o.before == 1 %}1 very large order{% else %}{{ o.before | number }} very large orders{% endif %} before, never this product
+        {%- else %}No very large order before{% endif %}</span>
+      {% else %}Unknown{% endif %}</td>
+    <td class="decide">
+      {% if o.extra is not none %}<strong>{% if o.extra %}{{ o.extra | number }} added{% else %}Left out{% endif %}</strong> <span class="range">{{ o.by }}, {{ o.at | day }}</span>{% endif %}
+      {% if newest %}
+      <form method="post" action="/mondays/{{ monday.day }}/large-orders">
+        <input type="hidden" name="invoice" value="{{ o.invoice }}"><input type="hidden" name="product" value="{{ o.product }}">
+        <input name="units" value="{{ typed.get((o.invoice, o.product), o.extra or [o.units, 0] | max) }}" inputmode="numeric" maxlength="7" aria-label="Units to add for {{ o.name }} {{ o.product }}, customer {{ o.customer or 'unknown' }}">
+        <button class="quiet" name="what" value="add">Add to order</button>
+        <button class="quiet" name="what" value="leave">Leave out</button>
+      </form>
+      {% elif o.extra is none %}Not decided{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>There was no very large order last week.</p>
+{% endif %}
+{% endblock %}

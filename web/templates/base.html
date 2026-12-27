@@ -14,6 +14,9 @@
     {% if person %}
     <nav aria-label="Pages">
       <a href="/" {% if place == "monday" %}aria-current="page"{% endif %}>This Monday</a>
+      <a href="/products" {% if place == "products" %}aria-current="page"{% endif %}>Products</a>
+      <a href="/large-orders" {% if place == "large" %}aria-current="page"{% endif %}>Large orders</a>
+      <a href="/costs" {% if place == "costs" %}aria-current="page"{% endif %}>Costs</a>
       <a href="/week" {% if place == "week" %}aria-current="page"{% endif %}>Bring files</a>
     </nav>
     <form class="out" method="post" action="/sign-out"><span>{{ person.name }}, {{ person.role }}</span> <button class="quiet">Sign out</button></form>

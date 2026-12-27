@@ -29,6 +29,19 @@ create table if not exists sale (
     use text not null
 );
 create index if not exists sale_at on sale (at);
+create index if not exists sale_product on sale (product, at);
+
+create table if not exists shut (               -- weeks in which the shop does not sell
+    week text primary key, person integer references person, at text not null
+);
+create table if not exists setting (            -- the assumptions of the owner. The last one that is ready counts
+    id integer primary key,
+    person integer references person, at text not null, ready_at text,
+    state text not null check (state in ('working', 'ready', 'failed')),
+    margin real not null, storage real not null, delivery integer not null, lost real not null, smallest real not null,
+    reserves text not null,                     -- for new, slow, medium and fast products
+    result text                                 -- what each rule would have cost, worked out with these assumptions
+);
 
 create table if not exists monday (
     day text primary key,
@@ -36,7 +49,10 @@ create table if not exists monday (
     sales_file integer not null references file,
     stock_file integer not null references file,
     until text, made_at text, rule text, reserve text,
-    margin real, storage real, delivery integer, lost real
+    margin real, storage real, delivery integer, lost real, smallest real,
+    shut text not null default '',              -- shut weeks through which this order has to last
+    unwanted text not null default '',          -- gaps that count as not wanted in this list
+    trouble text                                -- why the list could not be made again. The one before it stays
 );
 create table if not exists stock (
     day text not null references monday, product text not null,
@@ -52,6 +68,8 @@ create table if not exists line (
     low integer, high integer,                  -- empty while there is too little past for a range
     reserve integer not null, goal integer not null,
     suggested integer not null, quantity integer not null check (quantity >= 0), why text not null,
+    gap text,                                   -- first week in which the shelf may have been empty
+    extra integer not null default 0 check (extra >= 0),        -- added by the buyer for very large orders
     primary key (day, product)
 );
 create table if not exists change (
@@ -60,6 +78,19 @@ create table if not exists change (
 );
 create table if not exists model (key text primary key, words text not null, made_at text not null);
 create table if not exists large_order (
-    day text not null references monday, product text not null, name text not null,
-    units integer not null, usual integer not null, customer text not null
+    day text not null references monday, invoice text not null, product text not null, name text not null,
+    units integer not null, usual integer not null, customer text not null,
+    before integer not null, again integer not null, last text,         -- earlier very large orders of this customer
+    extra integer, person integer references person, at text,           -- empty until the buyer has decided. 0 is left out
+    primary key (day, invoice, product)
+);
+create table if not exists shelf (              -- what the buyer said about weeks without a sale
+    product text not null, week text not null, empty integer not null,
+    day text not null,                          -- the Monday from which the answer counts
+    person integer not null references person, at text not null,
+    primary key (product, week)
+);
+create table if not exists taken_back (
+    day text not null, person integer not null references person, at text not null,
+    sales_file integer not null references file, stock_file integer not null references file, changes integer not null
 );

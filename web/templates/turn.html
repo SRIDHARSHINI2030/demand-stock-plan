@@ -1,0 +1,5 @@
+<nav class="turn" aria-label="Pages of the list">
+  {% if page > 1 %}<a href="{{ here(page=page - 1) }}">Back</a>{% endif %}
+  <span>Page {{ page }} of {{ last }}</span>
+  {% if page < last %}<a href="{{ here(page=page + 1) }}">Next</a>{% endif %}
+</nav>

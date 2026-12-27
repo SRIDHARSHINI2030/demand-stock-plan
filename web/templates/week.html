@@ -27,8 +27,13 @@
 <ul class="mondays">
   {% for m in mondays %}
   <li><a href="/mondays/{{ m.day }}">Monday, {{ m.day | day }}</a>
+    {% if loop.first %}<a href="/mondays/{{ m.day }}/take-back">Take back, wrong file</a>{% endif %}
     <span>{% if m.state == "ready" %}{{ m.to_order | number }} products to order{% elif m.state == "working" %}being made{% else %}could not be made{% endif %}{% if m.brought_by %}, files from {{ m.brought_by }}{% endif %}</span></li>
   {% endfor %}
 </ul>
+{% endif %}
+{% if back %}
+<h2>Taken back</h2>
+<ul class="mondays">{% for b in back %}<li>Week for Monday, {{ b.day | day }} <span>by {{ b.name }} on {{ b.at | day }}</span></li>{% endfor %}</ul>
 {% endif %}
 {% endblock %}

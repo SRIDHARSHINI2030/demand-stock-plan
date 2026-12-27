@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% set place = "products" %}
+{% block title %}Products{% endblock %}
+{% block main %}
+<h1>Products on Monday, {{ monday.day | day }}</h1>
+<form class="find" method="get">
+  <input type="hidden" name="part" value="{{ part }}">
+  <label for="find">Find a product</label>
+  <input id="find" name="find" value="{{ find }}" maxlength="100">
+  <button class="quiet">Find</button>
+  {% if find %}<a href="{{ here(find='', page=1) }}">Show all</a>{% endif %}
+</form>
+<nav class="tabs" aria-label="Part of the products">
+  {% for key, words in (("selling", "Selling"), ("shelf", "Shelf may have been empty"), ("rest", "No longer selling")) %}
+  <a href="{{ here(part=key, page=1) }}" {% if key == part %}aria-current="true"{% endif %}>{{ words }} ({{ counts[key] | number }})</a>
+  {% endfor %}
+</nav>
+{% if part == "shelf" %}<p class="note above">These products sold nearly every week and then nothing for two weeks or more. The weeks do not count as “not wanted”
+  unless you say so on the page of the product.</p>{% endif %}
+{% if lines %}
+<table class="list">
+  <thead><tr><th scope="col">Product</th><th scope="col">Group</th><th scope="col" class="n">Likely need, {{ monday.delivery + 1 }} weeks</th>
+    <th scope="col" class="n">In stock</th><th scope="col" class="n">On the way</th><th scope="col" class="n">Order</th></tr></thead>
+  <tbody>
+  {% for l in lines %}
+  <tr>
+    <th scope="row"><a class="name" href="/mondays/{{ monday.day }}/products/{{ l.product | path }}">{{ l.name or "No name" }}</a> <span class="code">{{ l.product }}</span></th>
+    <td class="n left" data-is="Group">{{ l.grp | capitalize }}</td>
+    <td class="n need" data-is="Likely need">{{ l.need | number }}{% if l.high is not none %}<span class="range">{{ l.low | number }} to {{ l.high | number }}</span>{% endif %}</td>
+    <td class="n" data-is="In stock">{{ l.in_stock | number }}</td>
+    <td class="n" data-is="On the way">{{ l.on_the_way | number }}</td>
+    <td class="n" data-is="Order"><strong>{{ (l.quantity + l.extra) | number }}</strong></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<div class="under">{% include "turn.html" %}</div>
+{% else %}
+<p>There is no product here{% if find %} with “{{ find }}” in its code or name{% endif %}.</p>
+{% endif %}
+{% endblock %}

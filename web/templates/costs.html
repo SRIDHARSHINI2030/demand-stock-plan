@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% set place = "costs" %}
+{% block title %}Costs{% endblock %}
+{% block main %}
+<h1>What each rule would have cost</h1>
+{% if last.state == "working" %}<p class="good" role="status">The new assumptions are being worked out. This can take a few minutes. Until then the old ones count.</p>
+<script src="/static/wait.js" data-state="/costs/state" defer></script>{% endif %}
+{% if last.state == "failed" %}<p class="problem" role="alert">The last change could not be worked out, so the assumptions before it still count. Please tell the person who
+  looks after this program: the reason is in its log.</p>{% endif %}
+<div class="sides">
+  <div>
+    {% if result %}
+    <p class="note">On past sales, week of {{ result.first | day }} to week of {{ result.last | day }}, {{ result.weeks }} weeks.</p>
+    <table class="list money">
+      <thead><tr><th scope="col">Rule</th><th scope="col" class="n">Missed</th><th scope="col" class="n">Storage</th><th scope="col" class="n">Cleared</th><th scope="col" class="n">Total</th></tr></thead>
+      <tbody>{% for r in result.rows %}<tr{% if loop.last %} class="plan"{% endif %}><th scope="row">{{ r.name }}</th><td class="n" data-is="Missed">{{ r.missed | pounds }}</td><td class="n" data-is="Storage">{{ r.storage | pounds }}</td>
+        <td class="n" data-is="Cleared">{{ r.cleared | pounds }}</td><td class="n" data-is="Total"><strong>{{ r.total | pounds }}</strong></td></tr>{% endfor %}</tbody>
+    </table>
+    <p class="note above">Missed: the margin of units that were wanted and not there. Cleared: half the purchase price of goods that did not sell for 26 weeks or probably will not.
+      Every rule got the reserve that would have been best in these weeks, so the real saving will be a little smaller.</p>
+    <h2>What a smallest order would change</h2>
+    <p>A small order waits as long as the likely need is covered and only a part of the reserve is missing.</p>
+    <table class="small">
+      <thead><tr><th scope="col">Smallest order</th><th scope="col" class="n">Products to order a week</th><th scope="col" class="n">Cost of the plan</th><th scope="col" class="n">More a year</th></tr></thead>
+      <tbody>{% for s in result.small %}<tr><th scope="row">{{ "None" if s.least == 0 else s.least | pounds }}</th><td class="n">{{ s.lines | round | int | number }}</td><td class="n">{{ s.total | pounds }}</td>
+        <td class="n">{{ "" if s.least == 0 else ((s.total - result.small[0].total) * 52 / result.weeks) | pounds }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}
+    <p>The costs have not been worked out yet.{% if person.role == "owner" and ready %} Press “Work out again” to see them for the assumptions on this page.{% endif %}</p>
+    {% endif %}
+  </div>
+  <section class="card">
+    <h2>Assumptions</h2>
+    {% if person.role == "owner" %}
+    <form class="fields" method="post" action="/costs">
+      {% for name, words, unit, least, most, per in fields %}
+      <label for="{{ name }}">{{ words }}</label>
+      <div><input id="{{ name }}" name="{{ name }}" value="{{ typed[name] }}" inputmode="decimal" maxlength="8" aria-describedby="{{ name }}-unit" {% if last.state == "working" %}disabled{% endif %}> <span id="{{ name }}-unit">{{ unit }}</span></div>
+      {% endfor %}
+      <button {% if last.state == "working" or not ready %}disabled{% endif %}>Work out again</button>
+    </form>
+    {% else %}
+    <dl class="facts">{% for name, words, unit, least, most, per in fields %}<dt>{{ words }}</dt><dd>{% if name != "smallest" %}{{ "%g" | format(setting[name] * per) }} {{ unit }}{% elif setting[name] %}£{{ "%g" | format(setting[name]) }} for one product{% else %}None{% endif %}</dd>{% endfor %}</dl>
+    <p class="note">Only the owner can change these.</p>
+    {% endif %}
+    <p class="note">None of them is in the sales data. The next list uses them. Older lists keep those of their day.</p>
+  </section>
+</div>
+<section id="shut">
+  <h2>Weeks in which the shop is shut</h2>
+  <p>An order before such a week has to last a week longer.{% if not shut %} No coming week is marked.{% endif %}</p>
+  {% if shut %}<ul class="mondays">{% for w in shut %}<li>Week of {{ w | day }}
+    {% if person.role == "owner" %}<form method="post" action="/costs/shut/remove"><input type="hidden" name="week" value="{{ w }}"><button class="quiet" aria-label="Take away the mark of the week of {{ w | day }}">Take away</button></form>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if person.role == "owner" %}
+  <form class="find" method="post" action="/costs/shut">
+    <label for="week">A day in the week</label> <input id="week" name="week" type="date" required> <button class="quiet">Mark as shut</button>
+  </form>
+  {% endif %}
+</section>
+<section>
+  <h2>Changes so far</h2>
+  <div class="wide" role="region" aria-label="Changes so far" tabindex="0">
+  <table class="small">
+    <thead><tr><th scope="col">When</th><th scope="col">Who</th>{% for name, words, unit, least, most, per in fields %}<th scope="col" class="n">{{ words }}</th>{% endfor %}<th scope="col">Reserves that fit</th></tr></thead>
+    <tbody>{% for h in history %}<tr><td>{{ h.at | day }}</td><td>{{ h.name or "At the start" }}</td>{% for name, words, unit, least, most, per in fields %}<td class="n">{{ "%g" | format(h[name] * per) }}</td>{% endfor %}
+      <td>{% for group, times in reserves[h.id] %}{{ group }} {{ "%g" | format(times) }}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  <p class="note above">A reserve is a multiple of how far off the forecast of a product usually is. The tool chooses it for each group of products.</p>
+</section>
+{% endblock %}

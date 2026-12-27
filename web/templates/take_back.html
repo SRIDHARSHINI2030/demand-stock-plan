@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% set place = "week" %}
+{% block title %}Take back{% endblock %}
+{% block main %}
+<h1>Take back the week for Monday, {{ monday.day | day }}?</h1>
+<p>This is for a wrong file. It removes the sales of this week, the stock count, the order list{% if changes %}, {{ "1 changed quantity" if changes == 1 else (changes | number) ~ " changed quantities" }}{% endif %} and
+  the decisions about large orders and shelves of this Monday. After that you can bring the right files.</p>
+<ul>{% for f in files %}<li>{{ "Sales" if f.kind == "sales" else "Stock count" }}: {{ f.name }}, {{ f.row_count | number }} rows</li>{% endfor %}</ul>
+<p><strong>It cannot be undone.</strong> The program notes who did it and when.</p>
+<form class="choice" method="post" action="/mondays/{{ monday.day }}/take-back">
+  <button>Take this week back</button> <a href="/week">Keep it</a>
+</form>
+{% endblock %}

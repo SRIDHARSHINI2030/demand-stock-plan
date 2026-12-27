@@ -7,7 +7,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 MAIN = "6B2D5C"
 UNITS = "#,##0"
 COLUMNS = [
-    ("Product", "product", 11, None), ("Name", "name", 38, None), ("Order", "quantity", 9, UNITS), ("Suggested", "suggested", 11, UNITS),
+    ("Product", "product", 11, None), ("Name", "name", 38, None), ("Order", "order", 9, UNITS), ("Suggested", "suggested", 11, UNITS),
+    ("For large orders", "extra", 16, UNITS),
     ("In stock", "in_stock", 10, UNITS), ("On the way", "on_the_way", 11, UNITS), ("Likely need", "need", 12, UNITS),
     ("Range from", "low", 12, UNITS), ("Range to", "high", 11, UNITS), ("Reserve", "reserve", 10, UNITS), ("Purchase price, £", "buy", 17, "0.00"),
     ("Order value, £", "value", 15, "#,##0.00"),
@@ -35,7 +36,7 @@ def fill(sheet, lines):
         for c, (_, key, _, shape) in enumerate(COLUMNS, 1):
             cell = sheet.cell(r, c)
             put(cell, line[key])
-            cell.font, cell.border = bold if key == "quantity" else plain, under
+            cell.font, cell.border = bold if key == "order" else plain, under
             if key == "why":
                 cell.alignment = Alignment(indent=2)
             if shape:
@@ -51,10 +52,12 @@ def order_list(monday, lines, person):
     """First sheet: what to order. Second: all products. Third: how the numbers were made."""
     book = openpyxl.Workbook()
     book.properties.creator = book.properties.lastModifiedBy = person
-    rows = [dict(line) | dict(value=round(line["quantity"] * line["buy"], 2)) for line in lines]
+    rows = [dict(line) | dict(order=line["quantity"] + line["extra"]) for line in lines]
+    for row in rows:
+        row["value"] = round(row["order"] * row["buy"], 2)
     first = book.active
     first.title = "Order"
-    fill(first, [r for r in rows if r["quantity"]])
+    fill(first, [r for r in rows if r["order"]])
     fill(book.create_sheet("All products"), rows)
     about = book.create_sheet("About")
     about.column_dimensions["A"].width, about.column_dimensions["B"].width = 30, 90
@@ -65,8 +68,11 @@ def order_list(monday, lines, person):
         ("Groups of products", "New: first sale less than 13 weeks ago. Slow: less than 2 units a week. Medium: less than 20. Fast: 20 or more"),
         ("Delivery time", f"{monday['delivery']} weeks, an assumption"),
         ("Purchase price", f"Average selling price less a margin of {monday['margin']:.0%}. The margin is an assumption"),
-        ("Order", "Likely need + reserve - in stock - on the way, never below 0, unless the buyer changed it"),
-        ("Not in the list", "Very large orders of last week. They are shown on the page of this Monday")]
+        ("Order", "Likely need + reserve - in stock - on the way, never below 0, unless the buyer changed it. "
+                  "What was added for very large orders is in it"),
+        ("Smallest order", f"£{monday['smallest']:g} for one product. A smaller one waits while only a part of the reserve is missing"
+         if monday["smallest"] else "None"),
+        ("Not in the plan", "Very large orders of last week. The buyer decides about them on the page Large orders")]
     for r, (what, value) in enumerate(facts, 1):
         put(about.cell(r, 1), what)
         put(about.cell(r, 2), value)

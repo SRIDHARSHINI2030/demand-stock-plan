@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% set place = "products" %}
+{% block title %}{{ line.name or line.product }}{% endblock %}
+{% block main %}
+<p><a href="/mondays/{{ monday.day }}/products">All products</a></p>
+<h1>{{ line.name or "No name" }}</h1>
+<p class="note">{{ line.product }}, {{ {"new": "a new product", "slow": "a slow product", "medium": "a product of medium speed", "fast": "a fast product"}[line.grp] }},
+  {{ line.buy | pence }} at assumed purchase price. Monday, {{ monday.day | day }}.</p>
+{% if again %}
+<form class="good act" method="post" action="/mondays/{{ monday.day }}/again">
+  <p>What you have said here is not in the numbers yet.</p>
+  <button class="quiet">Make the list again</button>
+</form>
+{% endif %}
+<div class="sides">
+  <div>
+    <h2>Units sold each week</h2>
+    <div class="plot">{{ chart }}</div>
+    {% if weeks | selectattr("large") | list %}<p class="key"><span class="triangle"></span>A very large order came in this week as well. It is not in the bar.</p>{% endif %}
+    {% if gap %}<p class="key"><span class="pale"></span>Nothing sold. The shelf may have been empty.</p>{% endif %}
+    {% if future %}
+    <h2>{{ span }} weeks together, and the next {{ span }}</h2>
+    <div class="plot">{{ future }}</div>
+    <p class="key"><span class="light"></span>The range of the next {{ span }} weeks, right in 8 of 10 cases, with the likely need as a line.</p>
+    {% endif %}
+  </div>
+  <div>
+    <section class="card">
+      <h2>How the {{ line.suggested | number }} came about</h2>
+      <table class="sum">
+        <tr><th scope="row">Likely need, {{ span }} weeks{% if line.high is not none %}<span class="range">in 8 of 10 cases {{ line.low | number }} to {{ line.high | number }}</span>{% endif %}</th><td>{{ line.need | number }}</td></tr>
+        <tr><th scope="row">Reserve for a good week</th><td>+ {{ line.reserve | number }}</td></tr>
+        <tr><th scope="row">In stock</th><td>− {{ line.in_stock | number }}</td></tr>
+        <tr><th scope="row">On the way</th><td>− {{ line.on_the_way | number }}</td></tr>
+        <tr class="last"><th scope="row">Suggested order</th><td>{{ line.suggested | number }}</td></tr>
+        {% if line.quantity != line.suggested %}<tr><th scope="row">Changed to</th><td>{{ line.quantity | number }}</td></tr>{% endif %}
+        {% if line.extra %}<tr><th scope="row">Added for large orders</th><td>+ {{ line.extra | number }}</td></tr>{% endif %}
+      </table>
+      <p>{{ line.why }}.</p>
+      <p class="note">Forecast: {{ monday.rule }}, the simple rule that cost least on past weeks. The order has to last until {{ monday.until | day }}.</p>
+      {% for c in changes %}<p class="note">{{ c.name }} changed {{ c.was | number }} to {{ c.became | number }} on {{ c.at | day }}.</p>{% endfor %}
+    </section>
+    {% if line.gap %}
+    <section class="card" id="shelf">
+      <h2>Was the shelf empty?</h2>
+      <p>Nothing was sold from the week of {{ line.gap | day }} on, after weeks with steady sales. These weeks do not count as “not wanted”.</p>
+      {% if answered %}<p><strong>{% if answered.empty %}Yes, it was empty{% else %}No, nobody wanted it{% endif %}</strong>, said {{ answered.name }} on {{ answered.at | day }}.</p>{% endif %}
+      {% if newest %}
+      <form class="choice" method="post" action="/mondays/{{ monday.day }}/products/{{ line.product | path }}/shelf">
+        <button class="quiet" name="empty" value="yes">Yes, it was empty</button>
+        <button class="quiet" name="empty" value="no">No, not wanted</button>
+      </form>
+      {% endif %}
+    </section>
+    {% elif answers %}
+    <section class="card" id="shelf">
+      <h2>Weeks without a sale</h2>
+      {% for a in answers %}<p>From the week of {{ a.week | day }}: {{ "the shelf was empty" if a.empty else "nobody wanted it" }}, said {{ a.name }}.</p>{% endfor %}
+    </section>
+    {% endif %}
+    {% if large %}
+    <section class="card">
+      <h2>Very large orders last week</h2>
+      {% for o in large %}<p>{{ o.units | number }} units for {{ "customer " ~ o.customer if o.customer else "an unknown customer" }}. {% if o.extra is none %}Still open{% elif o.extra %}{{ o.extra | number }} added to the order{% else %}Left out{% endif %}.</p>{% endfor %}
+      <p><a href="/mondays/{{ monday.day }}/large-orders">Decide about large orders</a></p>
+    </section>
+    {% endif %}
+  </div>
+</div>
+<details>
+  <summary>All numbers in a table</summary>
+  <table class="small">
+    <thead><tr><th scope="col">Week of</th><th scope="col" class="n">Units</th><th scope="col" class="n">Very large orders</th><th scope="col">Note</th></tr></thead>
+    <tbody>{% for w in weeks | reverse %}<tr><th scope="row">{{ w.week | day }}</th><td class="n">{{ w.units | number }}</td><td class="n">{{ w.large | number }}</td><td>{{ "The shelf may have been empty" if w.gap else "" }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="note">Units as they are known on this Monday, less what was cancelled until then.</p>
+</details>
+<div class="tip" id="tip" hidden></div>
+<script src="/static/chart.js" defer></script>
+{% endblock %}
