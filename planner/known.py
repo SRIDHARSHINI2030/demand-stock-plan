@@ -111,9 +111,17 @@ class Sales:
         """Ordinary units wanted in each week: ordered in it, less what was cancelled before the next Monday."""
         return np.column_stack([self.known(t + 1, ordinary=True)[:, t] for t in range(self.shape[1])])
 
-    def prices(self):
-        """Average price of the ordinary order lines, one for each product."""
+    def orders(self):
+        """Number of ordinary order lines, by product and week."""
         ordinary = ~self.line_large
+        cell = self.line_product[ordinary] * self.shape[1] + self.line_week[ordinary]
+        return np.bincount(cell, minlength=self.shape[0] * self.shape[1]).reshape(self.shape)
+
+    def prices(self, t=None):
+        """Average price of the ordinary order lines, one for each product. With t, only of the weeks before Monday number t."""
+        ordinary = ~self.line_large
+        if t is not None:
+            ordinary = ordinary & (self.line_week < t)
         units = np.bincount(self.line_product[ordinary], self.line_units[ordinary], self.shape[0])
         value = np.bincount(self.line_product[ordinary], self.lines.value.to_numpy()[ordinary], self.shape[0])
         return np.divide(value, units, out=np.zeros(self.shape[0]), where=units > 0)

@@ -4,11 +4,10 @@ import math
 import numpy as np
 import pandas as pd
 
-from planner.bench import OWN_MISSES, SPAN, Assumptions, Past, expected, goals, usual_miss
+from planner.bench import OWN_MISSES, SPAN, Assumptions, Past
+from planner.decide import decide
+from planner.groups import GROUPS
 from planner.known import WEEK, following
-from planner.rules import RULES
-
-RULE, RESERVE = "smoothed, weight 0.4", 2.25     # the best simple rule on the open weeks, see docs/decisions.md
 
 
 def day(when):
@@ -24,21 +23,23 @@ def stock_lasts(in_stock, need, span):
     return f"Stock for about {round(weeks)} week{'s' if round(weeks) > 1 else ''}" if weeks <= SPAN else "Stock for more than half a year"
 
 
-def plan(sales, stock, assume=Assumptions(), rule=RULE, reserve=RESERVE):
+def plan(sales, stock, assume=Assumptions(), kept=None):
     """One line for each product, for the Monday after the last week of `sales`.
 
     `stock` has the columns product, in_stock and on_the_way. A product that sells but is missing there counts as 0,
-    and its line says so.
+    and its line says so. `kept` holds the models that were trained before.
     """
     past, span = Past(sales), assume.span
     t = len(past.weeks)
     monday = following(past.weeks[-1])
-    said = expected(past, RULES[rule], span, start=max(1, t - SPAN - span))
-    usual = usual_miss(past, said, span)
-    goal = goals(past, said, usual, reserve)[:, t].astype(int)
-    need = np.where(goal > 0, np.nan_to_num(said[:, t]).round(), 0).astype(int)
+    decided = decide(sales, past, span, [t], kept=kept)
+    goal = decided.goal[:, t].astype(int)
+    need = np.where(goal > 0, np.nan_to_num(decided.said[:, t]).round(), 0).astype(int)
 
     lines = pd.DataFrame(dict(product=past.products, price=past.price, need=need, reserve=goal - need, goal=goal))
+    lines["group"] = np.array(GROUPS)[decided.group[:, t]]
+    for end, units in (("low", decided.low[:, t]), ("high", decided.high[:, t])):
+        lines[end] = pd.array(np.where(goal > 0, units, np.nan), "Int64")
     all_cancelled = past.first_week >= t
     lines["sells"] = past.need[:, max(0, t - SPAN):t].any(1) & ~all_cancelled
     lines = lines.merge(stock[["product", "in_stock", "on_the_way"]], on="product", how="left")

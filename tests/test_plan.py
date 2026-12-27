@@ -3,10 +3,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from planner.bench import Assumptions, Past, expected, goals, usual_miss
+from planner.bench import Assumptions, Past
+from planner.decide import decide
 from planner.known import WEEK, Sales
-from planner.plan import RESERVE, RULE, large_orders, plan
-from planner.rules import RULES
+from planner.plan import large_orders, plan
 from scripts.demo_files import generated_stock
 from tests.future import CLOSED
 from tests.small import morning, shop
@@ -23,16 +23,19 @@ def test_the_list_is_what_the_bench_would_order_and_every_line_adds_up(rows, sal
     # The shop is shut in the week of 27 December, so an order from 13 December has to last a week longer.
     assert day == monday and until == monday + (4 if monday == pd.Timestamp("2010-12-13") else 3) * WEEK
 
-    past, span = Past(sales), Assumptions().span
-    said = expected(past, RULES[RULE], span)
-    goal = goals(past, said, usual_miss(past, said, span), RESERVE)[:, sales.weeks.index(monday)]
-    bench = pd.Series(goal, past.products)[lines["product"]].to_numpy() - lines.in_stock - lines.on_the_way
+    past, t = Past(sales), sales.weeks.index(monday)
+    whole = decide(sales, past, Assumptions().span, [t])
+    bench = pd.DataFrame(dict(goal=whole.goal[:, t], low=whole.low[:, t], high=whole.high[:, t]), past.products)
+    bench = bench.loc[lines["product"]].reset_index(drop=True)
+    for end in ("low", "high"):
+        assert (bench[end].where(bench.goal > 0).fillna(-1) == lines[end].astype(float).fillna(-1)).all()
+    bench = bench.goal - lines.in_stock - lines.on_the_way
     assert (lines.suggested == np.maximum(bench, 0)).all()
 
     for line in lines.itertuples():
         assert line.goal == line.need + line.reserve and line.reserve >= 0
         assert line.suggested == max(line.need + line.reserve - line.in_stock - line.on_the_way, 0)
-        assert line.why
+        assert line.why and (line.goal == 0 or line.low is pd.NA or 0 <= line.low <= line.need <= line.high)
     print(f"\n{monday:%d %B %Y}: {len(lines):,} lines, {(lines.suggested > 0).sum():,} to order, all the same as in the bench")
 
 
@@ -57,9 +60,11 @@ def test_the_reasons():
     assert lines.why["10005"] == "No ordinary sale in the last 26 weeks"
     assert lines.why["10006"] == "Enough until 29 November"
     assert lines.why["10007"] == "Every order so far was cancelled"
-    # 10003: the first week without a sale was a miss of 10 in 26 forecasts, so the reserve is 2.25 x 1.96, rounded up to 5.
-    # 10004: borrows 1.96 / 120 from the four others, 30 x 0.016 x 2.25 = 1.1, rounded up to 2.
-    assert lines.suggested.to_dict() == {"10001": 25, "10002": 30, "10003": 10, "10004": 32, "10005": 0, "10006": 0, "10007": 0}
+    # 10003, medium: the first week without a sale was a miss of 10. The next three forecasts had a possibly empty shelf in them and
+    # do not count, so 34 are left: the usual miss is 10 / root of 34 = 1.715, and the reserve 1.75 x 1.715, rounded up to 4.
+    # 10004, new: borrows 1.715 / 120 from the four others that sell, 30 x 0.0143 x 1.25 = 0.5, rounded up to 1.
+    assert lines.group.to_dict() == {p: "medium" for p in lines.index} | {"10004": "new", "10005": "slow", "10007": "new"}
+    assert lines.suggested.to_dict() == {"10001": 25, "10002": 30, "10003": 9, "10004": 31, "10005": 0, "10006": 0, "10007": 0}
     assert not lines.counted["10002"] and lines.counted["10001"]
 
 

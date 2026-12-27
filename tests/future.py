@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 
 from planner.bench import Assumptions, Past, expected, goals, usual_miss
+from planner.decide import decide
 from planner.known import Sales
 from planner.reading import CANCELLATION, SALE
 from planner.rules import RULES
@@ -33,8 +34,9 @@ def with_nonsense(rows, monday, seed=1):
 
 
 def decisions(rows, until, mondays):
-    """For each Monday: what every rule says and wants to have in stock, by product."""
-    past, span = Past(Sales(rows, until)), Assumptions().span
+    """For each Monday and product: what every rule says and wants to have in stock, and the plan with its range."""
+    sales = Sales(rows, until)
+    past, span = Past(sales), Assumptions().span
     place = {str(w.date()): t for t, w in enumerate(past.weeks + [pd.Timestamp(until)])}
     out = {}
     for name, rule in RULES.items():
@@ -45,6 +47,13 @@ def decisions(rows, until, mondays):
             for i, product in enumerate(past.products):
                 if not np.isnan(said[i, t]):
                     out[monday, name, product] = said[i, t], goal[i, t]
+    decided = decide(sales, past, span, sorted(place[str(m.date())] for m in mondays))
+    for monday in mondays:
+        t = place[str(monday.date())]
+        for i, product in enumerate(past.products):
+            if not np.isnan(decided.said[i, t]):
+                whole = [float(m[i, t]) for m in (decided.group, decided.usual, decided.goal, decided.low, decided.high)]
+                out[monday, "plan", product] = tuple(None if np.isnan(x) else x for x in whole)
     return out
 
 

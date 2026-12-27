@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from planner.known import Sales
+from planner.model import Seen
 from tests.future import CLOSED, decisions, differences, twenty_mondays, with_nonsense, without_future
 
 
@@ -39,12 +40,18 @@ def cancelled_from_the_start(self, t, ordinary=False):
         self.part_week = came
 
 
-true_known = Sales.known
+def learns_from_unfinished_weeks(self, t, answer, more=()):
+    """The model sees forecasts whose three weeks are not over yet."""
+    return true_examples(self, t + self.span, answer, more) if t + self.span < len(self.past.marks) else true_examples(self, t, answer, more)
 
 
-@pytest.mark.parametrize("mistake", [one_week_too_far, cancelled_from_the_start])
-def test_the_test_notices_a_mistake(rows, sales, monkeypatch, mistake):
-    monkeypatch.setattr(Sales, "known", mistake)
+true_known, true_examples = Sales.known, Seen.examples
+
+
+@pytest.mark.parametrize("where, what, mistake", [(Sales, "known", one_week_too_far), (Sales, "known", cancelled_from_the_start),
+                                                  (Seen, "examples", learns_from_unfinished_weeks)], ids=lambda x: getattr(x, "__name__", x))
+def test_the_test_notices_a_mistake(rows, sales, monkeypatch, where, what, mistake):
+    monkeypatch.setattr(where, what, mistake)
     mondays = twenty_mondays(sales)
     wrong = decisions(rows, CLOSED, mondays)
     noticed = []
@@ -53,7 +60,9 @@ def test_the_test_notices_a_mistake(rows, sales, monkeypatch, mistake):
         nonsense = differences(wrong, decisions(with_nonsense(rows, monday), CLOSED, [monday]), monday)[1]
         noticed.append((deleted, nonsense))
     print(f"\n{mistake.__name__}: decisions that differ on five Mondays, deleted and nonsense: {noticed}")
-    assert all(deleted > 0 and nonsense > 0 for deleted, nonsense in noticed)
+    # The small part of the file has enough examples for the model only on the last Mondays.
+    where_it_matters = noticed[-2:] if where is Seen else noticed
+    assert all(deleted > 0 and nonsense > 0 for deleted, nonsense in where_it_matters)
 
 
 def test_a_cancellation_counts_from_the_day_it_came(rows, sales):
