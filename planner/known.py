@@ -17,6 +17,14 @@ SHUT = tuple(pd.to_datetime(["2009-12-28", "2010-12-27"]))
 STEADY_SPAN = 26
 
 
+def following(week):
+    """The next week in which the shop sells."""
+    week += WEEK
+    while week in SHUT:
+        week += WEEK
+    return week
+
+
 def monday_of(when):
     return when.dt.normalize() - pd.to_timedelta(when.dt.day_of_week, unit="D")
 

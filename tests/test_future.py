@@ -63,3 +63,11 @@ def test_a_cancellation_counts_from_the_day_it_came(rows, sales):
     seen = {str(sales.weeks[t].date()): sales.known(t)[angels, week] for t in range(week + 1, week + 7)}
     assert [seen[d] for d in ("2010-11-08", "2010-11-15", "2010-11-22", "2010-11-29")] == [9715] * 4
     assert [seen[d] for d in ("2010-12-06", "2010-12-13")] == [355] * 2
+
+
+def test_a_real_monday_before_christmas_has_the_same_calendar_as_the_bench(rows):
+    """The shop is shut in the week of 27 December 2010. That is known on the Mondays before."""
+    for day in ("2010-12-13", "2010-12-20"):
+        monday = pd.Timestamp(day)
+        made, other = differences(decisions(rows, CLOSED, [monday]), decisions(without_future(rows, monday), monday, [monday]), monday)
+        assert made and other == 0

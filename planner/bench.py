@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 from planner.history import empty_shelf, usable_history
-from planner.known import WEEK
+from planner.known import following
 from planner.rules import YEAR
 
 SPAN = 26          # weeks: how far back the usual miss looks, and how long a product counts as selling
@@ -42,10 +42,10 @@ class Past:
         self.first_week = np.where(everything.any(1), (everything > 0).argmax(1), len(self.weeks))
 
     def coming(self, t, span):
-        """The next open weeks. After the last known week the calendar simply goes on."""
+        """The next weeks in which the shop sells, also after the last week with sales."""
         weeks = list(self.weeks[t:t + span])
         while len(weeks) < span:
-            weeks.append((weeks[-1] if weeks else self.weeks[-1]) + WEEK)
+            weeks.append(following(weeks[-1] if weeks else self.weeks[-1]))
         return weeks
 
 
