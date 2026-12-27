@@ -9,7 +9,8 @@ UNITS = "#,##0"
 COLUMNS = [
     ("Product", "product", 11, None), ("Name", "name", 38, None), ("Order", "quantity", 9, UNITS), ("Suggested", "suggested", 11, UNITS),
     ("In stock", "in_stock", 10, UNITS), ("On the way", "on_the_way", 11, UNITS), ("Likely need", "need", 12, UNITS),
-    ("Reserve", "reserve", 10, UNITS), ("Purchase price, £", "buy", 17, "0.00"), ("Order value, £", "value", 15, "#,##0.00"),
+    ("Range from", "low", 12, UNITS), ("Range to", "high", 11, UNITS), ("Reserve", "reserve", 10, UNITS), ("Purchase price, £", "buy", 17, "0.00"),
+    ("Order value, £", "value", 15, "#,##0.00"),
     ("Why", "why", 80, None)]
 
 
@@ -59,7 +60,9 @@ def order_list(monday, lines, person):
     about.column_dimensions["A"].width, about.column_dimensions["B"].width = 30, 90
     facts = [
         ("Order list for Monday", monday["day"]), ("The order has to last until", monday["until"]), ("Forecast", monday["rule"]),
-        ("Reserve", f"{monday['reserve']} times the usual miss of the forecast"),
+        ("Range", "In 8 of 10 cases the real need was inside. Empty while there is too little past"),
+        ("Reserve", f"So many times the usual miss of the forecast: {monday['reserve']}"),
+        ("Groups of products", "New: first sale less than 13 weeks ago. Slow: less than 2 units a week. Medium: less than 20. Fast: 20 or more"),
         ("Delivery time", f"{monday['delivery']} weeks, an assumption"),
         ("Purchase price", f"Average selling price less a margin of {monday['margin']:.0%}. The margin is an assumption"),
         ("Order", "Likely need + reserve - in stock - on the way, never below 0, unless the buyer changed it"),

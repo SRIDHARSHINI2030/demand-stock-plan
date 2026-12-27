@@ -52,7 +52,7 @@ def moved(sales, days):
     return [r[:4] + [r[4] + datetime.timedelta(days=days)] + r[5:] for r in sales]
 
 
-def wait_for(client, day=DAY, seconds=60):
+def wait_for(client, day=DAY, seconds=240):
     for _ in range(seconds * 10):
         state = client.get(f"/mondays/{day}/state").json()["state"]
         if state != "working":

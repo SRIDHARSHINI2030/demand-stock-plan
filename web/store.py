@@ -110,13 +110,33 @@ def stock_of(db, day):
     return pd.read_sql_query("select product, in_stock, on_the_way from stock where day = ?", db, params=(day,))
 
 
+class Models:
+    """Trained models, kept from one Monday to the next."""
+
+    def __init__(self, db):
+        self.db = db
+
+    def get(self, key):
+        found = self.db.execute("select words from model where key = ?", (key,)).fetchone()
+        return found and found[0]
+
+    def __setitem__(self, key, words):
+        with self.db:
+            self.db.execute("insert or ignore into model values (?, ?, ?)", (key, words, now()))
+
+
+def units(number):
+    return None if pd.isna(number) else int(number)
+
+
 def save_plan(db, day, until, lines, large, names, assume, rule, reserve):
     with db:
         for table in ("line", "large_order"):
             db.execute(f"delete from {table} where day = ?", (day,))
-        db.executemany("insert into line values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (
+        db.executemany(f"insert into line values ({', '.join('?' * 17)})", (
             (day, r.product, names.get(r.product, ""), round(r.price * (1 - assume.margin), 2), int(r.sells), int(r.counted),
-             r.in_stock, r.on_the_way, r.need, r.reserve, r.goal, r.suggested, r.suggested, r.why) for r in lines.itertuples()))
+             r.in_stock, r.on_the_way, r.group, r.need, units(r.low), units(r.high), r.reserve, r.goal,
+             r.suggested, r.suggested, r.why) for r in lines.itertuples()))
         db.executemany("insert into large_order values (?, ?, ?, ?, ?, ?)", (
             (day, r.product, names.get(r.product, ""), r.units, r.usual, r.customer) for r in large.itertuples()))
         db.execute("update monday set state = 'ready', until = ?, made_at = ?, rule = ?, reserve = ?, "

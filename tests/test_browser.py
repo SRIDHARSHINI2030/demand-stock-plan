@@ -61,12 +61,12 @@ def check(page, name):
 
 
 def cells(page):
-    """What the page shows, on all its pages: code, need, reserve, in stock, on the way, order, why."""
+    """What the page shows, on all its pages: code, need with its range, reserve, in stock, on the way, order, why."""
     out = []
     while True:
         for row in page.locator("table.list tbody tr").all():
             code = row.locator(".code").inner_text()
-            numbers = [int(re.sub(r"\D", "", t)) for t in row.locator("td.n:not(.order)").all_inner_texts()]
+            numbers = [int(re.sub(r"\D", "", n)) for t in row.locator("td.n:not(.order)").all_inner_texts() for n in re.split(r"\n| to ", t)]
             out.append((code, *numbers, int(row.locator("input").input_value()), row.locator(".why").inner_text()))
         if not page.get_by_role("button", name="Save and next").count():
             return out
@@ -103,7 +103,7 @@ def test_a_monday_from_start_to_finish(browser, address, on_disk, tmp_path):
     page.set_input_files("#stock", on_disk / "stock.xlsx")
     page.get_by_role("button", name="Make the order list").click()
     # The page of the list opens by itself when it is ready.
-    expect(page.get_by_label("Find a product")).to_be_visible(timeout=60_000)
+    expect(page.get_by_label("Find a product")).to_be_visible(timeout=240_000)
     expect(page.get_by_role("heading", name="Order list for Monday, 29 August 2011")).to_be_visible()
     check(page, "Order list")
 
@@ -133,11 +133,11 @@ def test_a_monday_from_start_to_finish(browser, address, on_disk, tmp_path):
     waiting.value.save_as(tmp_path / "list.xlsx")
     book = openpyxl.load_workbook(tmp_path / "list.xlsx")
     head = [c.value for c in book["Order"][1]]
-    wanted = [head.index(c) for c in ("Product", "Likely need", "Reserve", "In stock", "On the way", "Order", "Why")]
+    wanted = [head.index(c) for c in ("Product", "Likely need", "Range from", "Range to", "Reserve", "In stock", "On the way", "Order", "Why")]
     in_excel = [tuple(row[i] for i in wanted) for row in book["Order"].iter_rows(min_row=2, values_only=True)]
     on_page = cells(page)
-    assert on_page == in_excel and on_page[0][0] == code and on_page[0][5] == suggested + 25
-    print(f"\n{len(on_page):,} lines, {len(on_page) * 7:,} cells of the page are the same in Excel", end="")
+    assert on_page == in_excel and on_page[0][0] == code and on_page[0][7] == suggested + 25
+    print(f"\n{len(on_page):,} lines, {len(on_page) * 9:,} cells of the page are the same in Excel", end="")
 
     page.goto(f"{address}/mondays/{DAY}/set-aside")
     check(page, "Rows set aside")

@@ -33,7 +33,7 @@
 <form method="post" action="/mondays/{{ monday.day }}" id="quantities">
   <input type="hidden" name="show" value="{{ which }}"><input type="hidden" name="find" value="{{ find }}"><input type="hidden" name="page" value="{{ page }}">
   <table class="list">
-    <caption>Order = likely need + reserve − in stock − on the way</caption>
+    <caption>Order = likely need + reserve − in stock − on the way. Under the likely need is its range, right in 8 of 10 cases</caption>
     <thead><tr><th scope="col">Product</th><th scope="col" class="n">Likely need, {{ monday.delivery + 1 }} weeks</th><th scope="col" class="n">Reserve</th>
       <th scope="col" class="n">In stock</th><th scope="col" class="n">On the way</th><th scope="col" class="n">Order</th><th scope="col">Why</th></tr></thead>
     <tbody>
@@ -41,7 +41,7 @@
     {% set shown = typed.get(l.product, l.quantity) %}
     <tr>
       <th scope="row"><span class="name">{{ l.name or "No name" }}</span> <span class="code">{{ l.product }}</span></th>
-      <td class="n" data-is="Likely need">{{ l.need | number }}</td>
+      <td class="n need" data-is="Likely need">{{ l.need | number }}{% if l.high is not none %}<span class="range">{{ l.low | number }} to {{ l.high | number }}</span>{% endif %}</td>
       <td class="n" data-is="Reserve">+ {{ l.reserve | number }}</td>
       <td class="n" data-is="In stock">− {{ l.in_stock | number }}</td>
       <td class="n" data-is="On the way">− {{ l.on_the_way | number }}</td>

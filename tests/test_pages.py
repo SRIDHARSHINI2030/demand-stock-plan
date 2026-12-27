@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from planner.known import WEEK
 from planner.reading import COLUMNS, STOCK_COLUMNS
+from scripts.demo_files import as_in_the_file
 from tests.office import BUYER, DAY, OWNER, WEEK_OF, as_files, files, good_files, moved, wait_for, workbook
 from web import accounts, store
 from web.app import create_app
@@ -219,6 +220,31 @@ def test_a_list_that_was_interrupted_is_made_again(path, week, monkeypatch):
         assert "The list is being made" in client.get(f"/mondays/{DAY}").text
     with TestClient(create_app(path), headers=HOME) as client:
         assert wait_for(come_in(client)) == "ready"
+
+
+def test_the_next_monday_uses_the_models_that_are_kept(client, path, rows, week, monkeypatch):
+    """A model is trained every four weeks. On the Monday after, nothing has to be trained."""
+    def kept():
+        with closing(store.connect(path)) as db:
+            return db.execute("select count(*) from model").fetchone()[0]
+
+    come_in(client).post("/week", files=as_files(*week))
+    assert wait_for(client) == "ready" and kept() > 0
+    count = kept()
+    monkeypatch.setattr("planner.model.lightgbm.train", lambda *a, **k: 1 / 0)
+    following_week = rows[rows["at"] >= WEEK_OF + WEEK][list(COLUMNS.values())]
+    sales = [[as_in_the_file(v) for v in r] for r in following_week.itertuples(index=False)]
+    client.post("/week", files=as_files(sales, week[1]))
+    assert wait_for(client, "2011-09-05") == "ready" and kept() == count
+
+
+def test_the_range_is_on_the_page_and_in_the_excel_list(client, week):
+    come_in(client).post("/week", files=as_files(*week))
+    wait_for(client)
+    page, rows = client.get(f"/mondays/{DAY}").text, excel(client)[1]
+    ordered = [r for r in rows if r["Order"] and r["Range to"] is not None]
+    assert ordered and all(0 <= r["Range from"] <= r["Likely need"] <= r["Range to"] for r in ordered)
+    assert f'<span class="range">{ordered[0]["Range from"]:,} to {ordered[0]["Range to"]:,}</span>' in page
 
 
 def test_a_failure_is_said_and_not_hidden(client, week, monkeypatch):

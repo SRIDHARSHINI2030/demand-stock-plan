@@ -60,7 +60,7 @@ thead .n { white-space: normal; }
 .list .name { display: block; }
 .list .order { width: 118px; }
 .order input { width: 92px; text-align: right; font-weight: bold; padding: 7px 9px; }
-.was { display: block; font-size: 13px; color: var(--grey); }
+.was, .range { display: block; font-size: 13px; color: var(--grey); }
 .why { font-size: 15px; min-width: 230px; }
 .under { position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--ink); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; }
 .turn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
@@ -83,8 +83,9 @@ thead .n { white-space: normal; }
   .list th, .list td { border: 0; padding: 2px 0; }
   .list th, .list .why { grid-column: 1 / -1; }
   .list td.n { display: flex; justify-content: space-between; align-items: center; width: auto; }
-  .list td.n::before { content: attr(data-is); color: var(--grey); }
-  .list .order { grid-column: 1 / -1; flex-wrap: wrap; }
+  .list td.n::before { content: attr(data-is); color: var(--grey); margin-right: auto; }
+  .list .need { grid-column: 1 / -1; gap: 12px; }
+  .list .order { grid-column: 1 / -1; flex-wrap: wrap; gap: 0 12px; }
   .large { padding: 4px 12px 12px; }
   .small th, .small td { padding-right: 8px; }
 }

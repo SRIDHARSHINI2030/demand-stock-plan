@@ -35,7 +35,7 @@ create table if not exists monday (
     state text not null check (state in ('working', 'ready', 'failed')),
     sales_file integer not null references file,
     stock_file integer not null references file,
-    until text, made_at text, rule text, reserve real,
+    until text, made_at text, rule text, reserve text,
     margin real, storage real, delivery integer, lost real
 );
 create table if not exists stock (
@@ -48,7 +48,9 @@ create table if not exists line (
     buy real not null,                          -- assumed purchase price, in pounds and pence
     sells integer not null, counted integer not null,
     in_stock integer not null, on_the_way integer not null,
-    need integer not null, reserve integer not null, goal integer not null,
+    grp text not null, need integer not null,
+    low integer, high integer,                  -- empty while there is too little past for a range
+    reserve integer not null, goal integer not null,
     suggested integer not null, quantity integer not null check (quantity >= 0), why text not null,
     primary key (day, product)
 );
@@ -56,6 +58,7 @@ create table if not exists change (
     day text not null, product text not null, person integer not null references person,
     at text not null, was integer not null, became integer not null
 );
+create table if not exists model (key text primary key, words text not null, made_at text not null);
 create table if not exists large_order (
     day text not null references monday, product text not null, name text not null,
     units integer not null, usual integer not null, customer text not null
