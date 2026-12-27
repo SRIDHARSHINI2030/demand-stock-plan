@@ -14,6 +14,15 @@
 | Reserve of a new product | Borrows the relation between miss and forecast of all others together | A typical product is a bad example: most hardly sell, and their forecasts are far off in relation |
 | Start of the test bench | Empty shelves, filled by the rule's own first order | Otherwise stock bought in the first weeks of the file, when no rule knew anything, decides the result |
 | Stock left at the end | A loss of half the purchase price for what the next 26 weeks are unlikely to take, judged by the same weeks a year ago | Christmas goods left in December are a loss, those bought in August are not |
+| Weeks in which the shop is shut, on a real Monday | The same calendar as in the test bench | An order from 13 December has to last until 10 January, a week longer than usual |
+| What is on the way | Comes with the stock count | The warehouse knows what was really ordered and sent. Adding up the lists would drift away from that |
+| Product missing in the stock count | Counted as 0, and the line and the top of the page say so | Leaving it out would hide a product that sells |
+| Files of a week | Both or none are saved. The week has to follow the last one | Half a week in the store would spoil every list after it |
+| Making the list | Outside of the request, one at a time | It takes about ten seconds. The buyer can close the page |
+| Changed quantity | The suggestion stays beside it, with who changed it and when | Later the owner can compare both |
+| Purchase price | Rounded to the penny once, in the store | Page and Excel file show the same sum, and the buyer can check it |
+| Excel list | Numbers, no formulas | It is a copy of the list. Changes belong on the page, where they are kept |
+| Password | At least 12 characters, no other rules. Five wrong tries in 15 minutes for a name from one address | Anybody could lock out the buyer if the account itself were locked |
 | Smoothed average | Seven weights measured on the open weeks | The first list ended at 0.4, which was the best. 0.5 and 0.6 were added to see whether it goes on. It does not |
 
 ## Tried and changed
@@ -28,3 +37,10 @@
 - The test for very large orders first added 200 of them in many weeks at once, and one plan of 200 moved from 435 to 436 units. A new
   product borrows its reserve from all products together, so a change anywhere can move it by a hair. The test now adds them week by week
   and looks at every product, not only at the 200.
+- On a Monday before Christmas the list counted the week in which the shop is shut as a week with sales, and the test bench did not. Found by
+  comparing the list with the bench on ten Mondays. The first test against the future did not see it, because no such Monday was among its twenty.
+- With the whole file the list failed on five of ten Mondays: a product was there whose every order had been cancelled later. The small part of
+  the file has no such product. After that the list was made for every Monday of the open weeks.
+- Changed quantities were lost when the buyer went to the next page of the list. Now the buttons save first, and leaving the page in another way
+  asks before.
+- The value of an order in the Excel file was some pence off from quantity times price, because the price was shown rounded and used unrounded.

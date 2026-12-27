@@ -9,8 +9,11 @@ They contain no stock, no purchase prices and no delivery times, so margin, stor
 
 ## State
 
-Milestone 1 of 5: the data is clean, the test against future information works, and the simple rules are measured. There is no model yet
-and no page for the buyer.
+Milestone 2 of 5: the buyer can go through a whole Monday. Sign in, bring the week's sales and the stock count, get an order list with a
+reason on each line, change quantities, download it for Excel. The list is made with the best simple rule. There is no model yet, and the
+owner's page for margin, storage cost and delivery time comes in milestone 4.
+
+![The order list of a Monday](docs/pictures/monday.png)
 
 ## Run it
 
@@ -21,11 +24,23 @@ python -m venv .venv
 .venv\Scripts\activate            on Windows
 source .venv/bin/activate         on Linux or a Mac
 pip install -r requirements-dev.txt
+playwright install chromium
 pytest
 ```
 
-The tests use a small part of the sales, which is in the repository. For the real numbers put the sales file into `data`
-(see `data/README.md`) and run:
+The tests use a small part of the sales, which is in the repository. For everything else put the sales file into `data`
+(see `data/README.md`). To open the pages:
+
+```
+python -m web.setup data/online+retail+ii.zip 2011-08-22             asks for a buyer, an owner and two passwords
+python -m scripts.demo_files data/online+retail+ii.zip 2011-08-22 demo
+uvicorn web.main:app
+```
+
+Open http://127.0.0.1:8000, sign in and bring the two files from the folder `demo`. The sales in them are real. The stock count is generated,
+because the sales file has none: it is what the test bench would have on the shelf that Monday.
+
+For the numbers of the test bench:
 
 ```
 mkdir logs
@@ -42,6 +57,11 @@ pytest --file data/online+retail+ii.zip                          the same tests 
 | `planner/history.py` | Marks weeks in which the shelf may have been empty, and weeks before a product was on sale |
 | `planner/rules.py` | The simple rules that a model has to beat |
 | `planner/bench.py` | The test bench: orders every Monday of the past, delivery, sales, and the cost of too much and too little |
+| `planner/plan.py` | The order list of one Monday, made with the steps of the test bench, and the reason for each line |
+| `web/store.py` | SQLite: every sales row with the day it came, stock counts, lists, and who changed which quantity |
+| `web/app.py` | The pages. Every address needs a sign-in |
+| `web/work.py` | Makes a list outside of the request, one at a time. A list that was interrupted is made again |
+| `web/excel.py` | The order list as an Excel file |
 
 Three things are easy to get wrong here:
 
@@ -57,6 +77,10 @@ Three things are easy to get wrong here:
 `tests/plain.py` works out the cost a second time with plain loops and shares no code with the bench. Both have to agree to the penny.
 The sums of the file are compared with a second program that reads Excel. Small examples are worked out by hand.
 
+For ten Mondays the order list is compared with what the test bench would order. A browser goes through a whole Monday, compares every cell of
+the page with the Excel file, and checks each page for WCAG 2.2 AA at desktop and phone width. Fourteen damaged files are turned down without a
+trace in the store.
+
 ## Limits
 
 - The last 13 full weeks of the file, from 5 September 2011, are not used before the final run.
@@ -64,6 +88,9 @@ The sums of the file are compared with a second program that reads Excel. Small 
 - How much would have been sold from an empty shelf is unknown.
 - Units that customers sent back do not go back on the shelf in the test bench.
 - The file does not say whether its prices include VAT.
+- Every product is ordered every week if it needs even one unit. The cost of placing and unpacking a small order is not counted.
+- The weeks in which the shop is shut are written in `planner/known.py`.
+- One wrong but well-formed file cannot be taken back yet.
 
 ## Data
 
