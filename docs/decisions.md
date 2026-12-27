@@ -19,7 +19,7 @@
 | What is on the way | Comes with the stock count | The warehouse knows what was really ordered and sent. Adding up the lists would drift away from that |
 | Product missing in the stock count | Counted as 0, and the line and the top of the page say so | Leaving it out would hide a product that sells |
 | Files of a week | Both or none are saved. The week has to follow the last one | Half a week in the store would spoil every list after it |
-| Making the list | Outside of the request, one at a time | It takes about ten seconds. The buyer can close the page |
+| Making the list | Outside of the request, one at a time | It can take a minute. The buyer can close the page |
 | Who makes the forecast? | The simple rule, a smoothed average with weight 0.4, for all products | Four attempts with a model cost more, in every group. See [comparison.md](comparison.md) |
 | Groups of products | New: first sale less than 13 weeks ago. Then by the average week of the last 26: slow under 2 units, medium under 20, fast from 20 | Fixed before the first model. Decided again every Monday |
 | Reserve for each group | 1.25, 1.75, 1.75 and 2.25 times the usual miss for new, slow, medium and fast products | 20,335 pounds less than one reserve for all. Slow products get the smallest, 0.75, if they only know their own miss, because clearing them is dear |
