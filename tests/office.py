@@ -39,6 +39,14 @@ def good_files(rows):
     return sales, [[as_in_the_file(v) for v in r] for r in stock.itertuples(index=False)]
 
 
+def with_large_orders(sales):
+    """Two very large orders of a known customer and one of nobody known, added to the week."""
+    day = sales[-1][4]
+    return [*sales, ["800001", 22423, "REGENCY CAKESTAND 3 TIER", 1900, day, 12.75, 14646, "Netherlands"],
+            ["800002", 85123, "WHITE HANGING HEART", 5000, day, 2.95, 14646, "Netherlands"],
+            ["800003", 22423, "REGENCY CAKESTAND 3 TIER", 1700, day, 12.75, None, "United Kingdom"]]
+
+
 def files(sales, stock):
     return {"sales": ("sales.xlsx", sales), "stock": ("stock.xlsx", stock)}
 

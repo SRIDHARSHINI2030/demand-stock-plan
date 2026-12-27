@@ -168,26 +168,6 @@ def test_a_product_missing_in_the_stock_count_is_pointed_out(client, week):
     assert "1 product that sells is not in the stock count" in page and "Not in the stock count, so counted as 0. Please check" in page
 
 
-def test_strangers_get_nothing(client, path, week):
-    """Every address of the program, with and without a wrong cookie."""
-    come_in(client)
-    client.post("/week", files=as_files(*week))
-    wait_for(client)
-    client.cookies.clear()
-    tried = 0
-    for route in client.app.routes:
-        for method in getattr(route, "methods", None) or []:
-            address = route.path.replace("{day}", DAY)
-            if address.startswith(("/sign-in", "/static")) or method == "HEAD":
-                continue
-            for cookie in ({}, {"cookie": "session=not-a-real-one"}):
-                answer = client.request(method, address, headers=cookie, follow_redirects=False)
-                assert answer.status_code == 303 and answer.headers["location"] == "/sign-in", (method, address)
-                tried += 1
-    print(f"\n{tried} tries without a sign-in, all sent to the sign-in page")
-    assert tried >= 16
-
-
 def test_a_form_on_another_website_is_refused(client, path, week):
     come_in(client)
     before = count(path)

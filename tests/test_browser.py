@@ -11,7 +11,7 @@ import uvicorn
 from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import expect, sync_playwright
 
-from tests.office import BUYER, DAY, as_files, good_files
+from tests.office import BUYER, DAY, OWNER, as_files, good_files, with_large_orders
 from tests.test_pages import past_store  # noqa: F401  the same store for all tests with pages
 from web.app import create_app
 
@@ -44,7 +44,8 @@ def browser():
 @pytest.fixture(scope="module")
 def on_disk(rows, tmp_path_factory):
     folder = tmp_path_factory.mktemp("files")
-    for name, content in as_files(*good_files(rows)).values():
+    sales, stock = good_files(rows)
+    for name, content in as_files(with_large_orders(sales), stock).values():
         (folder / name).write_bytes(content)
     return folder
 
@@ -147,18 +148,91 @@ def test_a_monday_from_start_to_finish(browser, address, on_disk, tmp_path):
     page.close()
 
 
-def test_every_control_can_be_reached_with_the_tab_key(browser, address):
-    page = browser.new_page()
+def signed_in(browser, address, who):
+    page = browser.new_page(viewport=dict(width=1280, height=800))
     page.goto(address)
-    page.fill("#name", BUYER[0])
-    page.fill("#password", BUYER[2])
+    page.fill("#name", who[0])
+    page.fill("#password", who[2])
     page.click("form.door button")
     page.wait_for_url("**/mondays/**")
-    controls = page.locator("a[href], button, input:not([type=hidden])").count()
-    reached = set()
-    for _ in range(controls + 5):
-        page.keyboard.press("Tab")
-        reached.add(page.evaluate("[...document.querySelectorAll('a[href], button, input:not([type=hidden])')].indexOf(document.activeElement)"))
-    assert reached - {-1} == set(range(controls))
-    print(f"\n{controls} links, buttons and boxes on the order list, all reached with Tab")
+    return page
+
+
+def test_the_buyer_decides(browser, address):
+    page = signed_in(browser, address, BUYER)
+    faults = []
+    page.on("console", lambda m: faults.append(m.text) if m.type == "error" else None)
+    page.get_by_role("link", name="Products").click()
+    check(page, "Products")
+    page.get_by_role("link", name="Shelf may have been empty").click()
+    page.locator("table.list a.name").first.click()
+    expect(page.get_by_role("heading", name="Was the shelf empty?")).to_be_visible()
+    page.get_by_text("All numbers in a table").click()
+    check(page, "One product")
+
+    # Both charts are there, for a phone in a narrow form. A bar says its number, and the same stands in the table.
+    assert page.locator("svg.wide-only").count() == page.locator("svg.narrow-only").count() == 2
+    assert page.locator("svg.wide-only").first.is_visible() and not page.locator("svg.narrow-only").first.is_visible()
+    page.locator("svg.wide-only .hit").nth(3).hover()
+    said = page.locator("#tip").inner_text()
+    week, units = re.fullmatch(r"Week of (\d+ \w+): ([\d,]+) units.*", said).groups()
+    row = page.locator("details tbody tr").nth(25 - 3)
+    assert row.locator("th").inner_text().startswith(week.split()[0]) and row.locator("td").first.inner_text() == units
+    page.set_viewport_size(dict(width=360, height=800))
+    assert page.locator("svg.narrow-only").first.is_visible() and not page.locator("svg.wide-only").first.is_visible()
+    page.set_viewport_size(dict(width=1280, height=800))
+
+    page.get_by_role("button", name="No, not wanted").click()
+    expect(page.get_by_text("What you have said here is not in the numbers yet.")).to_be_visible()
+    check(page, "One product with an answer")
+    page.get_by_role("button", name="Make the list again").click()
+    expect(page.get_by_label("Find a product")).to_be_visible(timeout=240_000)
+
+    page.get_by_role("link", name="Large orders", exact=True).click()
+    check(page, "Large orders")
+    row = page.locator("tr", has_text="22423").first
+    row.locator("input[name=units]").fill("250")
+    row.get_by_role("button", name="Add to order").click()
+    expect(page.get_by_text("250 added")).to_be_visible()
+    check(page, "Large orders with a decision")
+    page.get_by_role("link", name="This Monday").click()
+    expect(page.get_by_text("1 added to the order")).to_be_visible()
+    page.goto(f"{address}/mondays/{DAY}/take-back")
+    check(page, "Take back")
+    page.goto(f"{address}/week")
+    check(page, "Bring files with older lists")
+    assert faults == []
+    page.close()
+
+
+def test_the_owner_changes_the_assumptions(browser, address):
+    page = signed_in(browser, address, OWNER)
+    page.get_by_role("link", name="Costs").click()
+    check(page, "Costs, not worked out yet")
+    page.get_by_label("Margin").fill("45")
+    page.get_by_role("button", name="Work out again").click()
+    expect(page.get_by_role("status")).to_contain_text("being worked out")
+    check(page, "Costs, being worked out")
+    # The page notices by itself when it is ready.
+    expect(page.get_by_text("The plan of this tool")).to_be_visible(timeout=240_000)
+    page.get_by_label("A day in the week").fill("2011-12-28")
+    page.get_by_role("button", name="Mark as shut").click()
+    expect(page.get_by_text("Week of 26 December 2011")).to_be_visible()
+    check(page, "Costs")
+    page.get_by_role("link", name="This Monday").click()
+    expect(page.get_by_text("the owner has set other assumptions")).to_be_visible()
+    page.close()
+
+
+def test_every_control_can_be_reached_with_the_tab_key(browser, address):
+    page, wanted = signed_in(browser, address, OWNER), "a[href], button, summary, input:not([type=hidden])"
+    for name, where in (("order list", f"/mondays/{DAY}"), ("products", "/products"), ("one product", f"/mondays/{DAY}/products/35809A"),
+                        ("large orders", "/large-orders"), ("costs", "/costs"), ("bring files", "/week"), ("take back", f"/mondays/{DAY}/take-back")):
+        page.goto(address + where)
+        controls, reached = page.locator(wanted).count(), set()
+        for _ in range(controls * 2 + 5):       # a box for a date takes several steps
+            page.keyboard.press("Tab")
+            reached.add(page.evaluate("s => [...document.querySelectorAll(s)].indexOf(document.activeElement)", wanted))
+        assert reached - {-1} == set(range(controls)), name
+        print(f"\n{name}: {controls} links, buttons and boxes, all reached with Tab", end="")
     page.close()
