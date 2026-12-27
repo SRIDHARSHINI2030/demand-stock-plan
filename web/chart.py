@@ -40,6 +40,9 @@ class Frame:
         return self.left + self.band * (i + 0.5)
 
     def text(self, x, y, words, anchor="middle", kind=""):
+        if anchor == "middle":
+            # A letter is about 6.5 wide. The last words move to the left instead of being cut off at the edge.
+            x = min(x, self.width - 1 - 3.25 * len(str(words)))
         self.parts.append(f'<text class="{kind}" x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}">{escape(str(words))}</text>')
 
     def column(self, i, units, kind="bar"):

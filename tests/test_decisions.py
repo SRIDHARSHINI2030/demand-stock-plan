@@ -39,7 +39,7 @@ def test_large_orders_are_added_or_left_out_and_reach_excel(client, path, busy):
     assert wait_for(client) == "ready"
     assert "very large orders last week" in client.get(f"/mondays/{DAY}").text
     page = client.get("/large-orders").text
-    assert page.count("Add to order") >= 2 and "14646" in page and "Unknown" in page
+    assert page.count("Add to order") >= 2 and "14646" in page and "Unknown customer" in page
     planned = line(path, "22423")
     where = f"/mondays/{DAY}/large-orders"
     client.post(where, data=dict(invoice="800001", product="22423", units="300", what="add"))

@@ -9,9 +9,12 @@ They contain no stock, no purchase prices and no delivery times, so margin, stor
 
 ## State
 
-Milestone 3 of 5: the buyer can go through a whole Monday. Sign in, bring the week's sales and the stock count, get an order list with a
-range and a reason on each line, change quantities, download it for Excel. The owner's page for margin, storage cost and delivery time comes in
-milestone 4.
+Milestone 4 of 5: the pages are complete. What is missing is the one run on the 13 closed weeks, the owner's guide and a demo.
+
+- **The buyer** signs in, brings the week's sales and the stock count, and gets an order list with a range and a reason on each line. She changes
+  quantities, decides about very large orders, says whether a shelf was empty, and downloads the list for Excel. A wrong file can be taken back.
+- **The owner** sees what each rule would have cost in the last year. He sets margin, storage cost, delivery time, how many missed sales are lost, a
+  smallest order, and the weeks in which the shop is shut. The reserves are then chosen again for these values.
 
 Four attempts to forecast with a machine learning model cost more than a simple smoothed average, so the average makes the forecast. A model is
 used where it helped: it learns how far off a forecast usually is. That gives the range, and the reserve of slow products. The plan costs
@@ -20,6 +23,10 @@ of it is in [docs/comparison.md](docs/comparison.md), and how it was judged was 
 picked on these weeks, so the real test is still to come: 13 weeks that nobody has used yet.
 
 ![The order list of a Monday](docs/pictures/monday.png)
+
+![One product, with its past, a possibly empty shelf and the way to the number](docs/pictures/product.png)
+
+![The owner's page](docs/pictures/costs.png)
 
 ## Run it
 
@@ -69,9 +76,13 @@ pytest --file data/online+retail+ii.zip                          the same tests 
 | `planner/model.py` | One model for all products. It learns how far off a forecast usually is |
 | `planner/decide.py` | What is decided on a Monday: forecast, range, reserve and the stock wanted. Used by the list and the test bench |
 | `planner/plan.py` | The order list of one Monday, made with the steps of the test bench, and the reason for each line |
-| `web/store.py` | SQLite: every sales row with the day it came, stock counts, lists, and who changed which quantity |
-| `web/app.py` | The pages. Every address needs a sign-in |
-| `web/work.py` | Makes a list outside of the request, one at a time. A list that was interrupted is made again |
+| `planner/costing.py` | What each rule would have cost in the last year, and the reserves that fit the owner's assumptions |
+| `web/store.py` | SQLite: every sales row with the day it came, stock counts, assumptions, lists, and who changed what |
+| `web/app.py`, `web/common.py` | Who may come in, and what happens when something goes wrong. Every address needs a sign-in |
+| `web/mondays.py` | Bring files, the order list, very large orders, taking a week back |
+| `web/products.py`, `web/chart.py` | One product: its past, the range, how the order came about, weeks with an empty shelf |
+| `web/costs.py` | The owner's page. The buyer can read it and not change it |
+| `web/work.py` | Makes lists and works out costs outside of the request, one at a time. What was interrupted is done again |
 | `web/excel.py` | The order list as an Excel file |
 
 Three things are easy to get wrong here:
@@ -92,19 +103,21 @@ For ten Mondays the order list is compared with what the test bench would order.
 the page with the Excel file, and checks each page for WCAG 2.2 AA at desktop and phone width. Fourteen damaged files are turned down without a
 trace in the store.
 
+`tests/test_addresses.py` lists every address of the program and tries each one as the buyer, as the owner and without a sign-in. It fails if a new
+address is not in its list. A week that is taken back has to leave the store as it was before.
+
 ## Limits
 
 - The last 13 full weeks of the file, from 5 September 2011, are not used before the final run.
 - The two years hold one whole autumn before that. Nothing here is a rule about Christmas.
 - The plan was picked from about 20 on the same open weeks, so part of its lead is luck.
-- The reserves fit the assumed margin, storage cost and delivery time. With other values other reserves are best, see the last table of
-  `scripts.compare`.
 - How much would have been sold from an empty shelf is unknown.
 - Units that customers sent back do not go back on the shelf in the test bench.
 - The file does not say whether its prices include VAT.
-- Every product is ordered every week if it needs even one unit. The cost of placing and unpacking a small order is not counted.
-- The weeks in which the shop is shut are written in `planner/known.py`.
-- One wrong but well-formed file cannot be taken back yet.
+- The cost of placing and unpacking an order is not counted. The owner can set a smallest order, and the page Costs says what it changes.
+- Units that are ordered for a very large order count as normal stock from the next stock count on. The tool cannot keep them for a customer.
+- Only the last week can be taken back.
+- The reserves on the page Costs are the best ones for the last year, seen from today. In the next year others may be better.
 
 ## Data
 

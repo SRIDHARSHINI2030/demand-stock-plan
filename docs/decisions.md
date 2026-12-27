@@ -18,6 +18,15 @@
 | Weeks in which the shop is shut, on a real Monday | The same calendar as in the test bench | An order from 13 December has to last until 10 January, a week longer than usual |
 | What is on the way | Comes with the stock count | The warehouse knows what was really ordered and sent. Adding up the lists would drift away from that |
 | Product missing in the stock count | Counted as 0, and the line and the top of the page say so | Leaving it out would hide a product that sells |
+| Colour | Plum, #6B2D5C | The other projects of this portfolio are green |
+| What the buyer may see on the page Costs | Everything, but only the owner can change something | She works with these assumptions every Monday |
+| New assumptions | Count from the next list on. The newest list can be made again with them, and keeps the changed quantities | A list that changes by itself cannot be checked |
+| Reserves for new assumptions | Chosen again on the last 52 weeks, for each group | With a delivery time of 4 weeks the reserves of 2 weeks are far too large |
+| Older lists | Cannot be changed any more | They show what was decided then |
+| Was the shelf empty? | "Yes" is what the plan assumes. "No" makes the weeks count as zero, from the Monday of the answer on | The past did not know the answer. Used earlier, it would be a piece of the future |
+| Smallest order | None at the start. If the owner sets one, a smaller order waits as long as the likely need is covered | On 52 past weeks £5 means 96 lines a week less and costs 747 pounds a year, £10 means 164 less and costs 2,339 |
+| Very large order | The buyer adds units or leaves it out. The page says what the customer did before | The plan itself never changes because of one |
+| Week taken back | Sales, stock count, list and decisions are removed. Files, person and time stay in a note | A wrong file must not stay in the past of every later list |
 | Files of a week | Both or none are saved. The week has to follow the last one | Half a week in the store would spoil every list after it |
 | Making the list | Outside of the request, one at a time | It can take a minute. The buyer can close the page |
 | Who makes the forecast? | The simple rule, a smoothed average with weight 0.4, for all products | Four attempts with a model cost more, in every group. See [comparison.md](comparison.md) |
@@ -59,3 +68,9 @@
 - The memory of a year was first thrown out after a look with one reserve for all products. A run for the record, with four reserves, showed that it
   is the largest saving of the milestone.
 - With the range under the likely need, the list was two pixels too wide for a phone. The browser test found it.
+- Whether a list is out of date was first decided by the clock. Two clicks within one second slipped through. Now the list remembers what it was
+  made with.
+- An empty box on the owner's page showed technical text of the framework. A test with empty forms on every address found it. Now each of them gets a
+  page.
+- The reason for an empty shelf named only the last 13 weeks: "from 30 May" for a gap that began on 16 May. Found by comparing the text with the chart.
+- A week in December that is marked as shut first said that the list of August has to be made again.

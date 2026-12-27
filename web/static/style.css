@@ -115,14 +115,16 @@ button:disabled, input:disabled { opacity: .55; cursor: default; }
 .facts { margin: 0 0 12px; }
 .facts dt { font-weight: bold; }
 .facts dd { margin: 0 0 8px; }
-.money .plan th, .money .plan td { background: var(--tint); }
+.money .plan { background: var(--tint); }
 .money th { padding-left: 8px; }
 .orders .decide form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
 .orders .decide input[name=units] { width: 84px; text-align: right; padding: 7px 9px; }
 .orders .decide { min-width: 322px; }
 .orders .who { font-size: 15px; }
 .orders tr:target { background: var(--tint); }
+.mondays li:has(form) { align-items: center; }
 .mondays form { margin: 0; }
+.wide th, .wide td { white-space: nowrap; }
 details { margin-top: 20px; }
 summary { cursor: pointer; font-weight: bold; color: var(--main); padding: 6px 0; }
 
@@ -153,4 +155,6 @@ summary { cursor: pointer; font-weight: bold; color: var(--main); padding: 6px 0
   .narrow-only { display: block; max-width: 460px; }
   .orders .who, .orders .decide { grid-column: 1 / -1; padding-top: 6px; }
   .list td.left { text-align: right; }
+  .money th { padding-left: 0; }
+  .money .plan { margin: 0 -8px; padding: 14px 8px; }
 }

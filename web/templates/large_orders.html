@@ -14,11 +14,11 @@
     <th scope="row"><a class="name" href="/mondays/{{ monday.day }}/products/{{ o.product | path }}">{{ o.name or "No name" }}</a> <span class="code">{{ o.product }}</span></th>
     <td class="n" data-is="Units">{{ o.units | number }}</td>
     <td class="n" data-is="Usual week">{{ o.usual | number }}</td>
-    <td class="who">{% if o.customer %}{{ o.customer }}
+    <td class="who">{% if o.customer %}Customer {{ o.customer }}
       <span class="range">{% if o.again %}Ordered this product {% if o.again == 1 %}once{% elif o.again == 2 %}twice{% else %}{{ o.again }} times{% endif %} like this before, last in the week of {{ o.last | day }}
         {%- elif o.before %}{% if o.before == 1 %}1 very large order{% else %}{{ o.before | number }} very large orders{% endif %} before, never this product
         {%- else %}No very large order before{% endif %}</span>
-      {% else %}Unknown{% endif %}</td>
+      {% else %}Unknown customer{% endif %}</td>
     <td class="decide">
       {% if o.extra is not none %}<strong>{% if o.extra %}{{ o.extra | number }} added{% else %}Left out{% endif %}</strong> <span class="range">{{ o.by }}, {{ o.at | day }}</span>{% endif %}
       {% if newest %}
