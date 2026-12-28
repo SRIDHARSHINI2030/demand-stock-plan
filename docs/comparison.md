@@ -172,6 +172,10 @@ A look back at the open weeks shows that autumn was the weak season there too. I
 by 3.3 to 14.3 %. The stretch from 6 September 2010, the same season a year earlier, brought 4.6 %. The 0.6 % of the closed weeks lie below all
 of them. The reserves had been chosen on the open weeks, and part of their lead was luck, as feared above.
 
+**What did hold: a reserve that looks back a whole year.** The yardstick of milestone 1 looks back half a year and was run for information. It costs
+161,940 pounds in the closed weeks, the same rule with a year 125,871. On the open weeks this step had saved 3.3 %, here it saves 22 %, because in
+September half a year has forgotten the autumn before. It had been chosen on the open weeks, so the closed weeks are a fair test of it.
+
 **The groups again.** The plan is the first line, the others are for information.
 
 | Cost | New | Slow | Medium | Fast | Total |
