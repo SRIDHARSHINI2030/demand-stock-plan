@@ -142,3 +142,70 @@ would have cost 3,430 pounds less than the plan. Neither leads to a change now.
 
 After the run the cost of the simple rule in the closed weeks is worked out a second time with `tests/plain.py`, which shares no sums with the
 planner.
+
+## The closed weeks
+
+Run once on 28 December 2026 with version 43f82fc, which was in the repository before. 5 September to 4 December 2011, 13 weeks, 4,706 products.
+The shelves are empty before, and the first order arrives on the first day.
+
+| | Missed | Storage | Cleared | Total | Delivered at once |
+|---|---|---|---|---|---|
+| The plan | 75,991 | 29,701 | 19,482 | **125,175** | 95.0 % |
+| Best simple rule, one reserve of 2 | 70,432 | 31,041 | 24,398 | **125,871** | 95.4 % |
+| Last three weeks again, no reserve | | | | 459,254 | |
+
+**The aim is missed.** The plan costs 0.6 % less, and 5 % was asked for. With the products drawn again 5,000 times the difference lies between
+4,158 pounds less and 2,710 pounds more, so these weeks do not show that the plan is better than the simple rule at all. What they do show is the
+value of a reserve: either of the two costs 27 % of what the habit without a reserve costs.
+
+`tests/plain.py` gives 125,871.19 pounds for the simple rule, the same to the penny.
+
+**The range holds.** It was right in 78.5 % of 37,074 forecasts, with 75 to 85 as the aim. New products 79.8 %, slow 76.3 %, medium 79.6 %, fast
+79.0 %, with 70 to 90 as the aim.
+
+**Why the plan gained so little.** The shop sold 65 % more units a week than in the 13 weeks before, and every rule was late. The plan holds a
+smaller reserve than the simple rule for new, slow and medium products, because that was cheaper over the year. In these three groups it lost
+11,772 pounds more margin through missed sales, most of all with winter goods: hot water bottles, hand warmers and Christmas lights, which sold
+more than twelve times as much as before. The larger reserve for fast products earned 3,558 pounds, but that was not enough.
+
+A look back at the open weeks shows that autumn was the weak season there too. In each of the 39 stretches of 13 open weeks the plan was cheaper,
+by 3.3 to 14.3 %. The stretch from 6 September 2010, the same season a year earlier, brought 4.6 %. The 0.6 % of the closed weeks lie below all
+of them. The reserves had been chosen on the open weeks, and part of their lead was luck, as feared above.
+
+**The groups again.** The plan is the first line, the others are for information.
+
+| Cost | New | Slow | Medium | Fast | Total |
+|---|---|---|---|---|---|
+| The plan | 16,659 | 10,851 | 33,332 | 64,333 | 125,175 |
+| Best simple rule, four reserves | 16,659 | 11,547 | 32,467 | 64,490 | 125,162 |
+| Model | 18,481 | 11,547 | 31,238 | 65,269 | 126,535 |
+| Model with season | 18,111 | 11,171 | 31,714 | 62,951 | 123,947 |
+| Model and rule | 16,706 | 11,544 | 32,788 | 63,887 | 124,926 |
+| Direct | 21,326 | 11,979 | 44,009 | 74,382 | 151,696 |
+| Learnt reserve for all products | 16,872 | 10,506 | 35,886 | 62,565 | 125,829 |
+
+For new products the choice was right. For slow products the learnt reserve in all groups would have been 345 pounds cheaper, for medium products
+the model 2,094, and for fast products the learnt reserve 1,768. Apart from "direct" all lines lie within 2,600 pounds of each other. Nobody
+should pick a winner from that, and the model with season, which is 1,228 pounds cheaper here, was 27,000 dearer over the open year.
+
+**Other assumptions.** Rule and reserves were chosen on the open weeks for each case.
+
+| Case | No reserve | Best simple rule | The plan | Difference |
+|---|---|---|---|---|
+| As assumed | 459,254 | 125,871 | 125,175 | -0.6 % |
+| Margin 40 % | 372,158 | 133,165 | 129,534 | -2.7 % |
+| Margin 60 % | 546,350 | 120,382 | 115,166 | -4.3 % |
+| Storage 15 % a year | 456,332 | 111,624 | 104,029 | -6.8 % |
+| Storage 35 % a year | 462,175 | 146,213 | 140,456 | -3.9 % |
+| Delivery 1 week | 436,422 | 98,987 | 95,149 | -3.9 % |
+| Delivery 4 weeks | 477,932 | 192,684 | 197,604 | +2.6 % |
+| Delivery 8 weeks | 515,565 | 294,199 | 305,037 | +3.7 % |
+| Half of the missed sales lost | 235,570 | 96,749 | 97,295 | +0.6 % |
+
+With long delivery times and when missed customers come back, the simple rule with one reserve is cheaper.
+
+**What follows.** The plan stays as it was. Changing it now would mean choosing with weeks that were kept for the test. A shop that uses the tool
+should go through its winter goods by hand in September, because no rule here sees a season coming that it has met only once. After a second autumn
+of its own sales the season could be tried again.
+
+The numbers are in the logs closed_weeks and after_closed. `scripts/after_closed.py` worked out the second sum and the reasons after the run.

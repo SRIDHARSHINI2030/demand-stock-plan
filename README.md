@@ -9,7 +9,7 @@ They contain no stock, no purchase prices and no delivery times, so margin, stor
 
 ## State
 
-Milestone 4 of 5: the pages are complete. What is missing is the one run on the 13 closed weeks, the owner's guide and a demo.
+The tool is complete and has had its one test on weeks that nobody had used before.
 
 - **The buyer** signs in, brings the week's sales and the stock count, and gets an order list with a range and a reason on each line. She changes
   quantities, decides about very large orders, says whether a shelf was empty, and downloads the list for Excel. A wrong file can be taken back.
@@ -17,10 +17,18 @@ Milestone 4 of 5: the pages are complete. What is missing is the one run on the 
   smallest order, and the weeks in which the shop is shut. The reserves are then chosen again for these values.
 
 Four attempts to forecast with a machine learning model cost more than a simple smoothed average, so the average makes the forecast. A model is
-used where it helped: it learns how far off a forecast usually is. That gives the range, and the reserve of slow products. The plan costs
-414,977 pounds in the 52 open weeks, 5.5 % less than the best simple rule. Most of that comes from a better reserve and not from the model. All
-of it is in [docs/comparison.md](docs/comparison.md), and how it was judged was written down before the first model was trained. The plan was
-picked on these weeks, so the real test is still to come: 13 weeks that nobody has used yet.
+used where it helped: it learns how far off a forecast usually is. That gives the range, and the reserve of slow products.
+
+| Cost in pounds | 52 open weeks | 13 closed weeks, used once |
+|---|---|---|
+| The habit: last three weeks again, no reserve | 1,059,807 | 459,254 |
+| Best simple rule with a reserve | 439,112 | 125,871 |
+| The plan of this tool | 414,977 | 125,175 |
+
+On the weeks it was built with, the plan was 5.5 % cheaper than the best simple rule. On the closed weeks, 5 September to 4 December 2011, it was
+0.6 % cheaper. The aim was 5 %, so it is missed, and 0.6 % may be chance. The gain that holds is the one against ordering without a reserve. The
+range was right in 78.5 % of 37,074 forecasts, where 75 to 85 was asked for. Why the lead shrank is in [docs/comparison.md](docs/comparison.md),
+together with how everything was judged, which was written down before the first model was trained.
 
 ![The order list of a Monday](docs/pictures/monday.png)
 
@@ -59,6 +67,8 @@ For the numbers of the test bench:
 mkdir logs
 python -m scripts.yardstick data/online+retail+ii.zip logs       about 3 minutes
 python -m scripts.compare data/online+retail+ii.zip logs         models against simple rules, about 20 minutes
+python -m scripts.closed_weeks data/online+retail+ii.zip logs    the one run on the closed weeks, about 8 minutes
+python -m scripts.after_closed data/online+retail+ii.zip logs    the check of it and the reasons, about 8 minutes
 python -m scripts.every_monday data/online+retail+ii.zip         the list of every Monday against the bench, about 20 minutes
 pytest --file data/online+retail+ii.zip                          the same tests with the whole file, about 45 minutes
 ```
@@ -108,9 +118,11 @@ address is not in its list. A week that is taken back has to leave the store as 
 
 ## Limits
 
-- The last 13 full weeks of the file, from 5 September 2011, are not used before the final run.
-- The two years hold one whole autumn before that. Nothing here is a rule about Christmas.
-- The plan was picked from about 20 on the same open weeks, so part of its lead is luck.
+- The plan was picked from about 20 on the same open weeks. On the closed weeks almost nothing was left of its lead over the best simple rule.
+- No rule here sees a season coming. In autumn 2011 Christmas lights and hand warmers sold more than twelve times as much as in the weeks before,
+  and every rule was late. Go through the winter goods by hand in September.
+- The two years hold one whole autumn before the closed weeks. Nothing here is a rule about Christmas.
+- With a delivery time of four weeks or more the simple rule with one reserve was cheaper than the plan on the closed weeks.
 - How much would have been sold from an empty shelf is unknown.
 - Units that customers sent back do not go back on the shelf in the test bench.
 - The file does not say whether its prices include VAT.
