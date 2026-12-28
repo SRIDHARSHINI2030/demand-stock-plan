@@ -19,7 +19,7 @@
       <a href="/costs" {% if place == "costs" %}aria-current="page"{% endif %}>Costs</a>
       <a href="/week" {% if place == "week" %}aria-current="page"{% endif %}>Bring files</a>
     </nav>
-    <form class="out" method="post" action="/sign-out"><span>{{ person.name }}, {{ person.role }}</span> <button class="quiet">Sign out</button></form>
+    <form class="out" method="post" action="/sign-out"><a href="/password" {% if place == "password" %}aria-current="page"{% endif %}>{{ person.name }}, {{ person.role }}</a> <button class="quiet">Sign out</button></form>
     {% endif %}
   </header>
   <main id="main">

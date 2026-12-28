@@ -120,13 +120,22 @@ def check_week(rows, week, shut=()):
         raise FileProblem(f"This file goes from {words(first)} to {words(last)}. It has to hold one week only. {wanted}")
 
 
+class AlreadyBrought(Exception):
+    """The same two files made the newest list. It carries the day of that list."""
+
+
 def add_monday(db, person, sales, stock):
     """Saves both files of a week, or nothing. `sales` and `stock` are (file name, bytes, rows)."""
-    week = next_week(db)
-    shut = shut_weeks(db)
-    check_week(sales[2], week, shut)
-    day = text(following(week, shut))
     with db:
+        db.execute("begin immediate")          # two at the same moment take turns, or both would think the week is still missing
+        last = db.execute("select day, sold.sha256 as sales, counted.sha256 as stock from monday join file as sold on sold.id = sales_file "
+                          "join file as counted on counted.id = stock_file order by day desc limit 1").fetchone()
+        if last and (last["sales"], last["stock"]) == tuple(hashlib.sha256(raw).hexdigest() for raw in (sales[1], stock[1])):
+            raise AlreadyBrought(last["day"])
+        week = next_week(db)
+        shut = shut_weeks(db)
+        check_week(sales[2], week, shut)
+        day = text(following(week, shut))
         sales_file = add_file(db, "sales", sales[0], sales[1], person, len(sales[2]))
         add_sales(db, sales_file, sales[2])
         stock_file = add_file(db, "stock", stock[0], stock[1], person, len(stock[2]))
@@ -291,10 +300,27 @@ def take_back(db, person, day):
         db.execute("delete from sale where file = ?", (monday["sales_file"],))
 
 
-def change_quantities(db, day, person, wanted):
-    """Saves the changed quantities and keeps what was there before. Returns how many were changed."""
+class ChangedMeanwhile(Exception):
+    """Somebody else has changed the same quantities since the page was opened. It carries the lines."""
+
+
+def change_quantities(db, day, person, wanted, seen=None):
+    """Saves the changed quantities and keeps what was there before. Returns how many were changed.
+
+    `seen` is what stood on the page when it was opened. A quantity that has another value by now is not overwritten unseen.
+    """
     count = 0
     with db:
+        db.execute("begin immediate")
+        others = []
+        for product, quantity in wanted.items() if seen else ():
+            line = db.execute("select product, name, quantity, (select person.name from change join person on person.id = change.person "
+                              "where change.day = line.day and change.product = line.product order by change.rowid desc limit 1) as who "
+                              "from line where day = ? and product = ?", (day, product)).fetchone()
+            if line and str(line["quantity"]) not in (seen.get(product, ""), str(quantity)):
+                others.append(line)
+        if others:
+            raise ChangedMeanwhile(others)
         for product, quantity in wanted.items():
             was = db.execute("select quantity from line where day = ? and product = ?", (day, product)).fetchone()
             if was is None or was[0] == quantity:

@@ -13,6 +13,8 @@ OLD = "2011-08-01"
 # What comes back, for the buyer and for the owner. 422 is a form without its fields: the person may use the address.
 ANSWERS = {
     ("POST", "/sign-out"): (303, 303),
+    ("GET", "/password"): (200, 200),
+    ("POST", "/password"): (422, 422),
     ("GET", "/"): (303, 303),
     ("GET", "/week"): (200, 200),
     ("POST", "/week"): (422, 422),

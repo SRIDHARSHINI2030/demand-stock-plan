@@ -23,6 +23,8 @@ def read_upload(upload, read, what):
     """The rows of a brought file. The problem names the file, so the buyer knows which of the two to correct."""
     if not upload.filename:
         raise FileProblem(f"{what}: please choose a file.")
+    if not upload.filename.lower().endswith(".xlsx"):
+        raise FileProblem(f"{what}: “{upload.filename[:60]}” is not an Excel workbook. Please save it as .xlsx.")
     raw = upload.file.read(LARGEST_FILE + 1)
     if len(raw) > LARGEST_FILE:
         raise FileProblem(f"{what}: this file is larger than 20 MB.")
@@ -67,6 +69,8 @@ def bring(request: Request, sales: UploadFile, stock: UploadFile, person=Depends
     if not problems:
         try:
             day = store.add_monday(db, person["id"], *read)
+        except store.AlreadyBrought as same:         # a double click, or the page was sent again
+            return go(f"/mondays/{same}")
         except FileProblem as problem:
             problems.append(f"Sales: {problem}")
     if problems:
@@ -120,7 +124,15 @@ def change(request: Request, person=Depends(signed_in), found=Depends(open_monda
     if wrong:
         problems = [f"{k}: {not_a_quantity(v)}" for k, v in wrong.items()]
         return monday_page(request, db, found, which, find, page, [*problems, "Nothing was saved."], typed, status=422)
-    count = store.change_quantities(db, found["day"], person["id"], {k: int(v) for k, v in typed.items()})
+    seen = {key[2:]: str(value) for key, value in form.items() if key.startswith("s-")}
+    touched = {k: int(v) for k, v in typed.items() if v != seen.get(k)}
+    try:
+        count = store.change_quantities(db, found["day"], person["id"], touched, seen)
+    except store.ChangedMeanwhile as others:
+        problems = [f"{o['name']} {o['product']}: {o['who'] or 'The new list'} has set {o['quantity']:,} meanwhile. "
+                    f"You wrote {touched[o['product']]:,}." for o in others.args[0]]
+        problems += ["Nothing was saved yet. Your numbers are still in the list. Press “Save quantities” again if yours are right."]
+        return monday_page(request, db, found, which, find, page, problems, {k: str(v) for k, v in touched.items()}, status=409)
     return go(f"/mondays/{found['day']}?" + urlencode(dict(show=which, find=find, page=after, saved=count)))
 
 

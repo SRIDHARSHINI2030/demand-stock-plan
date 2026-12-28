@@ -70,7 +70,8 @@ python -m web.backup D:/copies                a copy of the store, also while so
 
 The store is one file, `data/planner.db`, or the one named in `DATABASE`. It needs one processor and 2 GB of memory. On a server put a proxy with
 https in front and name its address, for example `uvicorn web.main:app --forwarded-allow-ips 10.0.0.5`. Only then does the program know that a
-visitor came over https, and sends the cookie over https only.
+visitor came over https, and sends the cookie over https only. The proxy has to pass on the name of the host, or the program takes every form for
+one from another website. How it is protected, what was found and what is left is in [docs/security.md](docs/security.md).
 
 For the numbers of the test bench:
 
@@ -129,7 +130,8 @@ One Monday, from the upload to the finished list, took 51.8, 54.4 and 52.3 secon
 i3-10110U, 7.8 GB of memory and Windows 11. `python -m scripts.measure_monday data/online+retail+ii.zip demo` measures it again.
 
 `tests/test_addresses.py` lists every address of the program and tries each one as the buyer, as the owner and without a sign-in. It fails if a new
-address is not in its list. A week that is taken back has to leave the store as it was before.
+address is not in its list. A week that is taken back has to leave the store as it was before. `tests/test_safety.py` covers passwords, hostile files,
+two people with the same list and double clicks.
 
 ## Limits
 

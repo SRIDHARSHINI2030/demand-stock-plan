@@ -34,9 +34,10 @@ def set_up(path, name, raw, until, people):
 def ask_password(name):
     while True:
         password = getpass.getpass(f"Password for {name}, at least {accounts.SHORTEST} characters: ")
-        if len(password) >= accounts.SHORTEST and password == getpass.getpass("Once more: "):
+        problem = accounts.weakness(password)
+        if not problem and password == getpass.getpass("Once more: "):
             return password
-        print("Too short, or the two are not the same.")
+        print(problem or "The two are not the same.")
 
 
 def ask(role):

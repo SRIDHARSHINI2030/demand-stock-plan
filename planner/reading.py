@@ -31,7 +31,7 @@ def as_text(value):
     return str(int(value)) if isinstance(value, float) and value.is_integer() else str(value).strip()
 
 
-def open_file(source):
+def open_file(source, inside_zip=False):
     """The bytes of an .xlsx file, given as a path or as bytes, on its own or inside a zip."""
     raw = source if isinstance(source, bytes) else pathlib.Path(source).read_bytes()
     if not zipfile.is_zipfile(io.BytesIO(raw)):
@@ -42,9 +42,9 @@ def open_file(source):
         if "[Content_Types].xml" in z.namelist():
             return raw
         inside = [n for n in z.namelist() if n.lower().endswith(".xlsx")]
-        if len(inside) != 1:
+        if len(inside) != 1 or inside_zip:
             raise FileProblem("There is no single Excel workbook (.xlsx) in this zip file.")
-        return open_file(z.read(inside[0]))
+        return open_file(z.read(inside[0]), inside_zip=True)
 
 
 def read_sheets(source, columns):

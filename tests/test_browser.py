@@ -68,7 +68,7 @@ def cells(page):
         for row in page.locator("table.list tbody tr").all():
             code = row.locator(".code").inner_text()
             numbers = [int(re.sub(r"\D", "", n)) for t in row.locator("td.n:not(.order)").all_inner_texts() for n in re.split(r"\n| to ", t)]
-            out.append((code, *numbers, int(row.locator("input").input_value()), row.locator(".why").inner_text()))
+            out.append((code, *numbers, int(row.get_by_role("textbox").input_value()), row.locator(".why").inner_text()))
         if not page.get_by_role("button", name="Save and next").count():
             return out
         page.get_by_role("button", name="Save and next").click()
@@ -109,7 +109,7 @@ def test_a_monday_from_start_to_finish(browser, address, on_disk, tmp_path):
     check(page, "Order list")
 
     first = page.locator("table.list tbody tr").first
-    code, box = first.locator(".code").inner_text(), first.locator("input")
+    code, box = first.locator(".code").inner_text(), first.get_by_role("textbox")
     suggested = int(box.input_value())
     box.focus()
     page.keyboard.press("Control+A")
@@ -128,6 +128,21 @@ def test_a_monday_from_start_to_finish(browser, address, on_disk, tmp_path):
     box.fill(str(suggested + 25))
     page.get_by_role("button", name="Save quantities").click()
     expect(page.get_by_role("status")).to_have_text("Nothing was changed.")
+
+    # Without a connection the page stays, with what was typed.
+    box.fill(str(suggested + 26))
+    page.context.set_offline(True)
+    page.get_by_role("button", name="Save quantities").click()
+    expect(page.get_by_role("alert")).to_contain_text("There is no connection at the moment")
+    assert box.input_value() == str(suggested + 26)
+    page.context.set_offline(False)
+    box.fill(str(suggested + 25))
+    page.get_by_role("button", name="Save quantities").click()
+    expect(page.get_by_role("status")).to_have_text("Nothing was changed.")
+
+    page.get_by_role("link", name=f"{BUYER[0]}, buyer").click()
+    check(page, "Your password")
+    page.go_back()
 
     with page.expect_download() as waiting:
         page.get_by_role("link", name="Download for Excel").click()
@@ -224,6 +239,14 @@ def test_the_owner_changes_the_assumptions(browser, address):
     page.close()
 
 
+BEHIND_THE_BAR = """() => {
+  const now = document.activeElement, bar = document.querySelector(".under");
+  if (!bar || now === document.body || now.closest(".under")) return false;
+  const place = now.getBoundingClientRect(), edge = bar.getBoundingClientRect();
+  return place.bottom > edge.top + 1 && place.top < edge.bottom;
+}"""
+
+
 def test_every_control_can_be_reached_with_the_tab_key(browser, address):
     page, wanted = signed_in(browser, address, OWNER), "a[href], button, summary, input:not([type=hidden])"
     for name, where in (("order list", f"/mondays/{DAY}"), ("products", "/products"), ("one product", f"/mondays/{DAY}/products/35809A"),
@@ -233,6 +256,7 @@ def test_every_control_can_be_reached_with_the_tab_key(browser, address):
         for _ in range(controls * 2 + 5):       # a box for a date takes several steps
             page.keyboard.press("Tab")
             reached.add(page.evaluate("s => [...document.querySelectorAll(s)].indexOf(document.activeElement)", wanted))
+            assert not page.evaluate(BEHIND_THE_BAR), (name, page.evaluate("document.activeElement.outerHTML"))
         assert reached - {-1} == set(range(controls)), name
         print(f"\n{name}: {controls} links, buttons and boxes, all reached with Tab", end="")
     page.close()

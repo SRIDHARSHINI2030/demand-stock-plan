@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as AnyHTTPException
 
 from web import accounts, costs, mondays, products, store
-from web.common import HERE, NotSignedIn, database, go, show, signed_in
+from web.common import HERE, NotSignedIn, cookie_name, database, go, show, signed_in
 from web.mondays import LARGEST_FILE
 from web.work import Worker
 
@@ -16,7 +16,14 @@ HEADERS = {
     "Content-Security-Policy": "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; "
                                "form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
     "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "Cache-Control": "no-store"}
+WAIT = "Too many wrong tries. Please wait 15 minutes."
 PROBLEMS = {403: "Not allowed", 404: "Not found", 409: "Too late", 413: "Too large"}
+
+
+def with_cookie(request, response, cookie):
+    response.set_cookie(cookie_name(request), cookie, max_age=accounts.HOURS * 3600, httponly=True, samesite="lax",
+                        secure=request.url.scheme == "https")
+    return response
 
 
 def create_app(path):
@@ -41,6 +48,10 @@ def create_app(path):
         response = await call_next(request)
         for name, value in HEADERS.items():
             response.headers.setdefault(name, value)
+        if response.headers.get("content-type") == "image/svg+xml":
+            response.headers["content-type"] += "; charset=utf-8"
+        if request.url.scheme == "https":
+            response.headers["Strict-Transport-Security"] = "max-age=31536000"
         return response
 
     @app.exception_handler(NotSignedIn)
@@ -68,18 +79,35 @@ def create_app(path):
     def come_in(request: Request, name: str = Form("", max_length=100), password: str = Form("", max_length=200), db=Depends(database)):
         cookie = accounts.sign_in(db, name.strip(), password, request.client.host)
         if cookie in (None, "wait"):
-            words = "Too many wrong tries. Please wait 15 minutes." if cookie else "The name or the password is not right."
+            words = WAIT if cookie else "The name or the password is not right."
             return show(request, "sign_in.html", 429 if cookie else 401, name=name, problem=words)
-        response = go("/")
-        response.set_cookie("session", cookie, max_age=accounts.HOURS * 3600, httponly=True, samesite="lax", secure=request.url.scheme == "https")
-        return response
+        if before := request.cookies.get(cookie_name(request)):
+            accounts.sign_out(db, before)
+        return with_cookie(request, go("/"), cookie)
 
     @app.post("/sign-out")
     def leave(request: Request, person=Depends(signed_in), db=Depends(database)):
-        accounts.sign_out(db, request.cookies["session"])
+        accounts.sign_out(db, request.cookies[cookie_name(request)])
         response = go("/sign-in")
-        response.delete_cookie("session")
+        response.delete_cookie(cookie_name(request), secure=request.url.scheme == "https", httponly=True, samesite="lax")
+        response.headers["Clear-Site-Data"] = '"cache", "storage"'
         return response
+
+    @app.get("/password")
+    def password(request: Request, changed: bool = False, person=Depends(signed_in)):
+        return show(request, "password.html", changed=changed)
+
+    @app.post("/password")
+    def change_password(request: Request, old: str = Form("", max_length=200), new: str = Form("", max_length=200),
+                        again: str = Form("", max_length=200), person=Depends(signed_in), db=Depends(database)):
+        problem = accounts.weakness(new) or ("The two new ones are not the same." if new != again else None)
+        if problem:
+            return show(request, "password.html", 422, problems=[f"New password: {problem}"])
+        cookie = accounts.change_password(db, person, old, new, request.client.host)
+        if cookie in (None, "wait"):
+            words = WAIT if cookie else "The password that you use now is not right."
+            return show(request, "password.html", 429 if cookie else 422, problems=[words])
+        return with_cookie(request, go("/password?changed=1"), cookie)
 
     for part in (mondays, products, costs):
         app.include_router(part.router)

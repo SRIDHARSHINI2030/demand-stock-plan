@@ -32,8 +32,13 @@ def database(request: Request):
         yield db
 
 
+def cookie_name(request):
+    """Over https the browser itself makes sure that a cookie with this name came from here and only over https."""
+    return "__Host-session" if request.url.scheme == "https" else "session"
+
+
 def signed_in(request: Request, db=Depends(database)):
-    person = accounts.who(db, request.cookies.get("session"))
+    person = accounts.who(db, request.cookies.get(cookie_name(request)))
     if person is None:
         raise NotSignedIn
     request.state.person = person
