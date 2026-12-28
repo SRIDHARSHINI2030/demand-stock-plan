@@ -132,3 +132,13 @@ One run, with nothing changed after it:
    about the aim of 5 %.
 2. For information only: the four attempts, the simple rule with four reserves, the yardstick of milestone 1, and the learnt reserve for all
    products.
+3. The range is right in 75 to 85 of 100 cases, and in 70 to 90 for slow, medium and fast products.
+4. The groups again, with the ones where the choice of the open weeks was wrong, and the nine sets of assumptions.
+
+The run is `scripts/closed_weeks.py`. Every reserve in it was chosen on the open weeks and stands there as a number. It was tried on the last 13
+open weeks, where the plan cost 8.7 % less. That trial says nothing about the closed weeks, because the reserves were chosen with these weeks among
+others. Two of its numbers are a warning: the range for slow products was right in only 74.9 % of the cases, and the learnt reserve for all products
+would have cost 3,430 pounds less than the plan. Neither leads to a change now.
+
+After the run the cost of the simple rule in the closed weeks is worked out a second time with `tests/plain.py`, which shares no sums with the
+planner.
