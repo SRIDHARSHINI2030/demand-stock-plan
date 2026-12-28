@@ -31,13 +31,18 @@ def set_up(path, name, raw, until, people):
     return len(rows)
 
 
-def ask(role):
-    name = input(f"Name of the {role}: ").strip()
+def ask_password(name):
     while True:
         password = getpass.getpass(f"Password for {name}, at least {accounts.SHORTEST} characters: ")
         if len(password) >= accounts.SHORTEST and password == getpass.getpass("Once more: "):
-            return name, role, password
+            return password
         print("Too short, or the two are not the same.")
+
+
+def ask(role):
+    while not (name := input(f"Name of the {role}: ").strip()):
+        print("A name is needed.")
+    return name, role, ask_password(name)
 
 
 if __name__ == "__main__":

@@ -38,7 +38,7 @@ def fill(sheet, lines):
             put(cell, line[key])
             cell.font, cell.border = bold if key == "order" else plain, under
             if key == "why":
-                cell.alignment = Alignment(indent=2)
+                cell.alignment = Alignment(horizontal="left", indent=2)
             if shape:
                 cell.number_format = shape
     sheet.freeze_panes = "C2"

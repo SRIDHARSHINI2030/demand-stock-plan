@@ -61,6 +61,17 @@ uvicorn web.main:app
 Open http://127.0.0.1:8000, sign in and bring the two files from the folder `demo`. The sales in them are real. The stock count is generated,
 because the sales file has none: it is what the test bench would have on the shelf that Monday.
 
+To look after it:
+
+```
+python -m web.people                          who may sign in. Also: add buyer, password "Priya Shah", stop "Priya Shah"
+python -m web.backup D:/copies                a copy of the store, also while somebody works with it
+```
+
+The store is one file, `data/planner.db`, or the one named in `DATABASE`. It needs one processor and 2 GB of memory. On a server put a proxy with
+https in front and name its address, for example `uvicorn web.main:app --forwarded-allow-ips 10.0.0.5`. Only then does the program know that a
+visitor came over https, and sends the cookie over https only.
+
 For the numbers of the test bench:
 
 ```
@@ -87,6 +98,7 @@ pytest --file data/online+retail+ii.zip                          the same tests 
 | `planner/decide.py` | What is decided on a Monday: forecast, range, reserve and the stock wanted. Used by the list and the test bench |
 | `planner/plan.py` | The order list of one Monday, made with the steps of the test bench, and the reason for each line |
 | `planner/costing.py` | What each rule would have cost in the last year, and the reserves that fit the owner's assumptions |
+| `web/people.py`, `web/backup.py` | For the person who looks after the program: people, passwords, copies of the store |
 | `web/store.py` | SQLite: every sales row with the day it came, stock counts, assumptions, lists, and who changed what |
 | `web/app.py`, `web/common.py` | Who may come in, and what happens when something goes wrong. Every address needs a sign-in |
 | `web/mondays.py` | Bring files, the order list, very large orders, taking a week back |
@@ -112,6 +124,9 @@ The sums of the file are compared with a second program that reads Excel. Small 
 For ten Mondays the order list is compared with what the test bench would order. A browser goes through a whole Monday, compares every cell of
 the page with the Excel file, and checks each page for WCAG 2.2 AA at desktop and phone width. Fourteen damaged files are turned down without a
 trace in the store.
+
+One Monday, from the upload to the finished list, took 51.8, 54.4 and 52.3 seconds and at most 882 MB of memory on a laptop with an Intel Core
+i3-10110U, 7.8 GB of memory and Windows 11. `python -m scripts.measure_monday data/online+retail+ii.zip demo` measures it again.
 
 `tests/test_addresses.py` lists every address of the program and tries each one as the buyer, as the owner and without a sign-in. It fails if a new
 address is not in its list. A week that is taken back has to leave the store as it was before.

@@ -40,6 +40,8 @@
 | Purchase price | Rounded to the penny once, in the store | Page and Excel file show the same sum, and the buyer can check it |
 | Excel list | Numbers, no formulas | It is a copy of the list. Changes belong on the page, where they are kept |
 | Password | At least 12 characters, no other rules. Five wrong tries in 15 minutes for a name from one address | Anybody could lock out the buyer if the account itself were locked |
+| People | Added, stopped and given a new password with a command on the server, not on a page | It happens a few times a year. Somebody who left is stopped and not removed, because the lists keep her name |
+| Copy of the store | A command that also works while somebody uses the pages, and checks the copy | Copying the file by hand can miss the last changes |
 | Smoothed average | Seven weights measured on the open weeks | The first list ended at 0.4, which was the best. 0.5 and 0.6 were added to see whether it goes on. It does not |
 
 ## Tried and changed

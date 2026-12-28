@@ -43,8 +43,8 @@ def sign_in(db, name, password, address):
             return "wait"
         db.execute("insert into attempt values (?, ?, ?)", (name, address, now))
     person = db.execute("select id, password from person where name = ?", (name,)).fetchone()
-    # An unknown name takes as long as a wrong password, so nobody can find out names by the clock.
-    if not fits(password, person["password"] if person else NOBODY) or not person:
+    # An unknown name takes as long as a wrong password, so nobody can find out names by the clock. The same for somebody who was stopped.
+    if not fits(password, person["password"] if person and person["password"] else NOBODY):
         return None
     cookie = secrets.token_urlsafe(32)
     with db:
